@@ -12,7 +12,6 @@ import {
   Clock,
   Eye,
   EyeOff,
-  HeartHandshake,
   IdCard,
   Loader2,
   Lock,
@@ -299,83 +298,46 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
 
   return (
     <div className="min-h-screen bg-[#FFFBF7] lg:grid lg:grid-cols-12">
-      {/* Left Brand & Safety Trust Panel */}
+      {/* Left Brand & Hero Photo Panel */}
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#1C1520] p-10 text-white lg:col-span-5 lg:flex xl:p-14">
-        <div
-          aria-hidden="true"
-          className="animate-float-slow pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-[#E84A5F]/25 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          style={{ animationDelay: "-5.5s" }}
-          className="animate-float-slow pointer-events-none absolute -bottom-28 -left-20 h-80 w-80 rounded-full bg-[#FF9A8B]/15 blur-3xl"
+        {/* Background Photo */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/signup-hero.jpg"
+          alt="Verified Mingle student"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top"
         />
 
-        <div className="relative z-10">
-          <div className="animate-hero-in">
-            <MingleLogo size="lg" textColorClass="text-white" />
-          </div>
+        {/* Opacity / Gradient Overlay so text on top stays legible */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C1520]/90 via-[#1C1520]/45 to-[#1C1520]/25"
+        />
 
-          <div className="animate-hero-in mt-12 space-y-5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-[#FFD1D7]">
-              <BadgeCheck className="h-3.5 w-3.5" />
-              Verified students only · 18+
-            </span>
-            <h1 className="text-4xl leading-tight font-medium tracking-tight xl:text-[2.65rem]">
-              Meet real people on{" "}
-              <span className="font-serif font-normal italic text-[#FF7B8B]">
-                your own campus.
-              </span>
-            </h1>
-            <p className="max-w-md text-base leading-relaxed text-[#CFC6D4]">
-              No randoms from 50km away. No fake profiles. Just verified
-              university students looking for dating, friendships, or good vibes
-              right where you study.
-            </p>
-          </div>
-
-          <div className="mt-10 space-y-4">
-            <div
-              style={{ animationDelay: "140ms" }}
-              className="animate-fade-up flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/5 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.08]"
-            >
-              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E84A5F]/20 text-[#FF8C9B]">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-white">
-                  Safety &amp; privacy first
-                </h3>
-                <p className="mt-0.5 text-xs leading-relaxed text-[#BEB4C4]">
-                  Every profile is student-verified. Hide your profile, pause
-                  your account, or block &amp; report anyone in two taps.
-                </p>
-              </div>
-            </div>
-
-            <div
-              style={{ animationDelay: "280ms" }}
-              className="animate-fade-up flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/5 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.08]"
-            >
-              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300">
-                <HeartHandshake className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-white">
-                  Respectful, low-pressure dating
-                </h3>
-                <p className="mt-0.5 text-xs leading-relaxed text-[#BEB4C4]">
-                  Matching and messaging your matches is always free — never
-                  pay-to-chat or pay-to-unlock contacts.
-                </p>
-              </div>
-            </div>
-          </div>
+        <div className="animate-hero-in relative z-10">
+          <MingleLogo size="lg" textColorClass="text-white" />
         </div>
 
-        <p className="animate-fade-up relative z-10 text-xs text-[#9C8FA3]">
-          Built by students, for students
-        </p>
+        <div className="animate-hero-in relative z-10 space-y-5">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-medium text-[#FFD1D7] backdrop-blur-xs">
+            <BadgeCheck className="h-3.5 w-3.5" />
+            Verified students only · 18+
+          </span>
+          <h1 className="text-4xl leading-tight font-medium tracking-tight xl:text-[2.65rem]">
+            Meet real people on{" "}
+            <span className="font-serif font-normal italic text-[#FF7B8B]">
+              your own campus.
+            </span>
+          </h1>
+          <p className="max-w-md text-base leading-relaxed text-[#E9E2EC]">
+            No randoms from 50km away. No fake profiles. Just verified
+            university students looking for dating, friendships, or good vibes
+            right where you study.
+          </p>
+          <p className="pt-2 text-xs text-[#CFC6D4]">
+            Built by students, for students
+          </p>
+        </div>
       </aside>
 
       {/* Right Interactive Sign-Up Flow */}

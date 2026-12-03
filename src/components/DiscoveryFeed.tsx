@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
   BadgeCheck,
   Ban,
+  Camera,
   Check,
   Compass,
   Flag,
@@ -21,6 +23,7 @@ import {
 } from "lucide-react";
 import { AppNavbar } from "@/components/AppNavbar";
 import { BottomDock } from "@/components/BottomDock";
+import { subscribeToAuthSession } from "@/lib/auth-service";
 import { CAMPUSES } from "@/lib/campuses";
 import { filterDiscoveryProfiles } from "@/lib/discovery-filter";
 import {
@@ -49,6 +52,7 @@ export function DiscoveryFeed() {
   const launchCampus = CAMPUSES[0];
 
   const [loading, setLoading] = useState(true);
+  const [isSignedIn, setIsSignedIn] = useState(false);
   const [currentUserId, setCurrentUserId] = useState("demo_student");
   const [myProfile, setMyProfile] = useState<MingleProfile | null>(null);
   const [allCandidates, setAllCandidates] = useState<MingleProfile[]>([]);
@@ -86,6 +90,13 @@ export function DiscoveryFeed() {
   const [newMatch, setNewMatch] = useState<MatchRecord | null>(null);
 
   useEffect(() => {
+    const unsubscribe = subscribeToAuthSession((session) => {
+      setIsSignedIn(session.isSignedIn);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
     let mounted = true;
 
     async function init() {
@@ -111,7 +122,7 @@ export function DiscoveryFeed() {
     return () => {
       mounted = false;
     };
-  }, [launchCampus.id]);
+  }, [launchCampus.id, isSignedIn]);
 
   const deck = useMemo(() => {
     const base = filterDiscoveryProfiles(allCandidates, {
@@ -285,6 +296,15 @@ export function DiscoveryFeed() {
     resetDemoSwipes();
     setSwipedIds(new Set());
   }
+
+  const needsProfileCompletion =
+    !loading &&
+    isSignedIn &&
+    (!myProfile ||
+      (myProfile.photos?.length ?? 0) === 0 ||
+      !myProfile.display_name?.trim() ||
+      !myProfile.department?.trim() ||
+      !myProfile.level?.trim());
 
   const cardTransform = useMemo(() => {
     if (exitDirection === "right") {
@@ -905,6 +925,46 @@ export function DiscoveryFeed() {
                 Keep Swiping
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= REQUIRED PROFILE UPDATE PROMPT ================= */}
+      {needsProfileCompletion && (
+        <div
+          className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-[#1C1520]/65 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="complete-profile-title"
+        >
+          <div className="animate-modal-in w-full max-w-sm rounded-3xl border border-[#F1E4E6] bg-white p-6 text-center shadow-2xl">
+            <div className="mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF0F2] text-[#E84A5F]">
+              <Camera className="h-7 w-7" />
+            </div>
+
+            <h2
+              id="complete-profile-title"
+              className="text-2xl leading-tight font-medium tracking-tight text-[#1C1520]"
+            >
+              Update your{" "}
+              <span className="font-serif font-normal italic text-[#E84A5F]">
+                profile
+              </span>
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-[#6E6273]">
+              Before you start matching, you must add your{" "}
+              <strong>photos</strong> and <strong>campus basics</strong>{" "}
+              (name, gender, department &amp; level). You can always edit them
+              later in Profile.
+            </p>
+
+            <Link
+              href="/profile/setup"
+              className="group mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D1364C] active:scale-[0.98]"
+            >
+              <span>Add Photos &amp; Basics</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+            </Link>
           </div>
         </div>
       )}
