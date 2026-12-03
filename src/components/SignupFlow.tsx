@@ -361,27 +361,68 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
       </aside>
 
       {/* Right Interactive Sign-Up Flow */}
-      <main className="flex min-h-screen flex-col justify-between px-4 py-6 sm:px-8 lg:col-span-7 lg:px-14 lg:py-10">
+      <main className="relative flex min-h-screen flex-col justify-between overflow-hidden px-4 py-6 sm:px-8 lg:col-span-7 lg:px-14 lg:py-10">
+        {/* Mobile-Only Full-Bleed Hero Photo Slideshow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[#1C1520] lg:hidden"
+        >
+          {HERO_SLIDES.map((src, idx) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={src}
+              src={src}
+              alt=""
+              className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                idx === heroSlideIdx ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          ))}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#1C1520]/55 via-[#1C1520]/65 to-[#1C1520]/90" />
+        </div>
+
         {/* Mobile Header */}
-        <header className="mx-auto flex w-full max-w-lg items-center justify-between">
+        <header className="relative z-10 mx-auto flex w-full max-w-lg items-center justify-between">
           <div className="lg:hidden">
-            <MingleLogo size="md" />
+            <MingleLogo size="md" textColorClass="text-white" />
           </div>
           <div className="hidden lg:block" />
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#15803D]">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/25 bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-100 backdrop-blur-xs lg:border-transparent lg:bg-[#ECFDF5] lg:text-[#15803D] lg:backdrop-blur-none">
             <ShieldCheck className="h-3.5 w-3.5" />
             18+ Verified Campus Only
           </div>
         </header>
 
-        <div className="mx-auto my-8 w-full max-w-lg">
+        {/* Mobile-Only Hero Copy Above Form */}
+        <div className="animate-hero-in relative z-10 mx-auto mt-6 w-full max-w-lg space-y-3 text-white lg:hidden">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-medium text-[#FFD1D7] backdrop-blur-xs">
+            <BadgeCheck className="h-3.5 w-3.5" />
+            Verified students only · 18+
+          </span>
+          <h1 className="text-3xl leading-tight font-medium tracking-tight sm:text-4xl">
+            Meet real people on{" "}
+            <span className="font-serif font-normal italic text-[#FF7B8B]">
+              your own campus.
+            </span>
+          </h1>
+          <p className="text-sm leading-relaxed text-[#E9E2EC]">
+            No randoms from 50km away. No fake profiles. Just verified
+            university students looking for dating, friendships, or good vibes
+            right where you study.
+          </p>
+          <p className="text-xs text-[#CFC6D4]">
+            Built by students, for students
+          </p>
+        </div>
+
+        <div className="relative z-10 mx-auto my-6 w-full max-w-lg lg:my-8">
           {/* Progress Bar for Steps 1–3 (only in Sign-Up mode) */}
           {authMode === "signup" && step !== 4 && (
             <div
               style={{ animationDelay: "140ms" }}
-              className="animate-header-in mb-6"
+              className="animate-header-in mb-5 lg:mb-6"
             >
-              <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[#6E6273]">
+              <div className="mb-2 flex items-center justify-between text-xs font-semibold text-white/90 lg:text-[#6E6273]">
                 <span>
                   Step {step} of 3 · {STEP_LABELS[step]}
                 </span>
@@ -391,7 +432,7 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
                 {([1, 2, 3] as const).map((s) => (
                   <div
                     key={s}
-                    className="h-1.5 overflow-hidden rounded-full bg-[#EFE6E8]"
+                    className="h-1.5 overflow-hidden rounded-full bg-white/25 lg:bg-[#EFE6E8]"
                   >
                     <div
                       className={`h-full rounded-full bg-[#E84A5F] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -404,10 +445,10 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
             </div>
           )}
 
-          {/* Main Card */}
+          {/* Main Card (Glassmorphism on mobile over slideshow, crisp white on desktop) */}
           <div
             style={{ animationDelay: "280ms" }}
-            className="animate-fade-up rounded-3xl border border-[#F1E4E6] bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md sm:p-8"
+            className="animate-fade-up rounded-3xl border border-white/60 bg-white/80 p-6 shadow-2xl backdrop-blur-xl transition-shadow duration-300 sm:p-8 lg:border-[#F1E4E6] lg:bg-white lg:shadow-sm lg:backdrop-blur-none lg:hover:shadow-md"
           >
             {authMode === "signin" ? (
               <form onSubmit={handleSignInSubmit} className="animate-step-in space-y-5">
@@ -1086,7 +1127,7 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
           </div>
         </div>
 
-        <footer className="mx-auto w-full max-w-lg text-center text-xs text-[#8A7D90]">
+        <footer className="relative z-10 mx-auto w-full max-w-lg text-center text-xs text-white/75 lg:text-[#8A7D90]">
           Mingle · Campus-only dating &amp; social · 18+ verified students
         </footer>
       </main>
