@@ -47,6 +47,13 @@ const STEP_LABELS: Record<Exclude<Step, 4>, string> = {
   3: "Safety & Terms",
 };
 
+const HERO_SLIDES = [
+  "/images/signup-hero.jpg",
+  "/images/signup-hero-2.jpg",
+  "/images/signup-hero-3.jpg",
+  "/images/signup-hero-4.jpg",
+] as const;
+
 interface SignupFlowProps {
   initialAuthMode?: "signup" | "signin";
 }
@@ -56,6 +63,7 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
   const activeCampuses = useMemo(() => getActiveCampuses(), []);
   const [authMode, setAuthMode] = useState<"signup" | "signin">(initialAuthMode);
   const [step, setStep] = useState<Step>(1);
+  const [heroSlideIdx, setHeroSlideIdx] = useState(0);
 
   // Sign-In state
   const [signInEmail, setSignInEmail] = useState("");
@@ -99,6 +107,13 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
 
   useEffect(() => {
     setTodayIso(new Date().toISOString().split("T")[0]);
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHeroSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 3000);
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -298,15 +313,20 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
 
   return (
     <div className="min-h-screen bg-[#FFFBF7] lg:grid lg:grid-cols-12">
-      {/* Left Brand & Hero Photo Panel */}
+      {/* Left Brand & Hero Photo Slideshow Panel */}
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#1C1520] p-10 text-white lg:col-span-5 lg:flex xl:p-14">
-        {/* Background Photo */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/signup-hero.jpg"
-          alt="Verified Mingle student"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top"
-        />
+        {/* Background Photo Slideshow (crossfades every 3s) */}
+        {HERO_SLIDES.map((src, idx) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={src}
+            src={src}
+            alt="Verified Mingle student"
+            className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              idx === heroSlideIdx ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        ))}
 
         {/* Opacity / Gradient Overlay so text on top stays legible */}
         <div
