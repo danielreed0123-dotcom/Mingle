@@ -324,10 +324,10 @@ export function CampusAskHub() {
 
   // ================= MY NGL INBOX & REFERRALS =================
   return (
-    <div className="min-h-screen bg-[#FFFBF7] pb-24">
+    <div className="min-h-screen overflow-x-hidden bg-[#FFFBF7] pb-24">
       <AppNavbar activePage="ask" />
 
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
         <div className="animate-hero-in mb-7">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F2] px-3 py-1 text-xs font-semibold text-[#E84A5F]">
             <Sparkles className="h-3.5 w-3.5" />
@@ -363,13 +363,13 @@ export function CampusAskHub() {
               {/* Shareable Link Card */}
               <section
                 style={{ animationDelay: "0ms" }}
-                className="animate-fade-up rounded-3xl border border-[#F1E4E6] bg-gradient-to-br from-[#1C1520] to-[#312338] p-6 text-white shadow-lg"
+                className="animate-fade-up min-w-0 overflow-hidden rounded-3xl border border-[#F1E4E6] bg-gradient-to-br from-[#1C1520] to-[#312338] p-5 text-white shadow-lg sm:p-6"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium text-[#FFD1D7]">
                     Your NGL Link
                   </span>
-                  <MessageSquarePlus className="h-5 w-5 text-[#FF8C9B]" />
+                  <MessageSquarePlus className="h-5 w-5 shrink-0 text-[#FF8C9B]" />
                 </div>
 
                 <h2 className="mt-4 text-2xl leading-tight font-medium tracking-tight">
@@ -383,20 +383,20 @@ export function CampusAskHub() {
                   OAUSTECH can send you questions or secret crush notes.
                 </p>
 
-                <div className="mt-4 truncate rounded-full border border-white/15 bg-white/10 px-4 py-2.5 font-mono text-[11px] text-white/90">
+                <div className="mt-4 w-full min-w-0 truncate rounded-full border border-white/15 bg-white/10 px-4 py-2.5 font-mono text-[11px] text-white/90">
                   {shareUrl}
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                   <button
                     type="button"
                     onClick={handleCopyShareLink}
                     className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#E84A5F] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#D1364C] active:scale-95"
                   >
                     {copiedLink ? (
-                      <Check className="h-3.5 w-3.5" />
+                      <Check className="h-3.5 w-3.5 shrink-0" />
                     ) : (
-                      <Copy className="h-3.5 w-3.5" />
+                      <Copy className="h-3.5 w-3.5 shrink-0" />
                     )}
                     {copiedLink ? "Copied!" : "Copy Link"}
                   </button>
@@ -405,7 +405,7 @@ export function CampusAskHub() {
                     onClick={handleShareWhatsApp}
                     className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white/15 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/25 active:scale-95"
                   >
-                    <Share2 className="h-3.5 w-3.5" />
+                    <Share2 className="h-3.5 w-3.5 shrink-0" />
                     WhatsApp
                   </button>
                 </div>
@@ -414,12 +414,12 @@ export function CampusAskHub() {
               {/* Ambassador & Referral Code Card (PRD 2.1) */}
               <section
                 style={{ animationDelay: "140ms" }}
-                className="animate-fade-up flex flex-col justify-between rounded-3xl border border-[#F1E4E6] bg-white p-6 shadow-sm"
+                className="animate-fade-up flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#F1E4E6] bg-white p-5 shadow-sm sm:p-6"
               >
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-[11px] font-semibold text-[#15803D]">
-                      <Gift className="h-3.5 w-3.5" />
+                      <Gift className="h-3.5 w-3.5 shrink-0" />
                       Campus Ambassador
                     </span>
                     <span className="text-xs font-semibold text-[#E84A5F]">
@@ -447,14 +447,14 @@ export function CampusAskHub() {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 rounded-full border border-[#EAE0E2] bg-[#FCF9FA] py-1.5 pr-1.5 pl-4">
-                    <span className="font-mono text-xs font-semibold text-[#1C1520]">
+                  <div className="flex min-w-0 items-center justify-between gap-2 rounded-full border border-[#EAE0E2] bg-[#FCF9FA] py-1.5 pr-1.5 pl-4">
+                    <span className="min-w-0 truncate font-mono text-xs font-semibold text-[#1C1520]">
                       {referral.code}
                     </span>
                     <button
                       type="button"
                       onClick={handleCopyReferralCode}
-                      className="btn-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#1C1520]"
+                      className="btn-glass inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#1C1520]"
                     >
                       {copiedCode ? (
                         <Check className="h-3 w-3 text-[#15803D]" />
@@ -471,9 +471,9 @@ export function CampusAskHub() {
             {/* Anonymous Inbox */}
             <section
               style={{ animationDelay: "280ms" }}
-              className="animate-fade-up space-y-4"
+              className="animate-fade-up min-w-0 space-y-4"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-xl leading-tight font-medium tracking-tight text-[#1C1520]">
                   Your anonymous{" "}
                   <span className="font-serif font-normal italic">inbox</span>
@@ -482,14 +482,14 @@ export function CampusAskHub() {
                   href={`/ask?to=${encodeURIComponent(
                     userId
                   )}&name=${encodeURIComponent(displayName)}`}
-                  className="btn-glass rounded-full px-4 py-2 text-xs font-semibold text-[#1C1520]"
+                  className="btn-glass shrink-0 rounded-full px-4 py-2 text-xs font-semibold text-[#1C1520]"
                 >
                   Preview Send Page
                 </Link>
               </div>
 
               {asks.length === 0 ? (
-                <div className="rounded-3xl border border-[#F1E4E6] bg-white p-10 text-center text-sm text-[#6E6273]">
+                <div className="rounded-3xl border border-[#F1E4E6] bg-white p-8 text-center text-sm text-[#6E6273] sm:p-10">
                   No anonymous messages yet. Share your Mingle Ask link on
                   WhatsApp Status!
                 </div>
@@ -498,7 +498,7 @@ export function CampusAskHub() {
                   {asks.map((item) => (
                     <div
                       key={item.id}
-                      className="flex flex-col justify-between rounded-3xl border border-[#F1E4E6] bg-white p-5 shadow-sm"
+                      className="flex min-w-0 flex-col justify-between rounded-3xl border border-[#F1E4E6] bg-white p-5 shadow-sm"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
