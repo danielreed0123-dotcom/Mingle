@@ -14,6 +14,7 @@ import {
   Heart,
   Loader2,
   Plus,
+  ShieldCheck,
   Star,
   Trash2,
   User,
@@ -407,16 +408,25 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
       <AppNavbar
         activePage="profile"
         rightAction={
-          hasExistingProfile ? (
-            <button
-              type="button"
-              onClick={() => setShowDeleteModal(true)}
-              className="btn-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#7D6E82] transition hover:text-red-700"
+          <div className="flex items-center gap-2">
+            <Link
+              href="/settings"
+              className="btn-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#1C1520] transition"
             >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Delete profile</span>
-            </button>
-          ) : null
+              <ShieldCheck className="h-3.5 w-3.5 text-[#15803D]" />
+              <span className="hidden sm:inline">Safety &amp; Privacy</span>
+            </Link>
+            {hasExistingProfile && (
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(true)}
+                className="btn-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#7D6E82] transition hover:text-red-700"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Delete profile</span>
+              </button>
+            )}
+          </div>
         }
       />
 

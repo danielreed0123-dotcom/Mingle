@@ -7,6 +7,7 @@ import {
   LogOut,
   Menu,
   MessageCircleHeart,
+  ShieldCheck,
   User,
   UserPlus,
   X,
@@ -16,7 +17,7 @@ import { signOutStudent, subscribeToAuthSession } from "@/lib/auth-service";
 import { checkHasUnreadMessages } from "@/lib/chat-service";
 
 interface AppNavbarProps {
-  activePage: "discover" | "matches" | "profile" | "ai";
+  activePage: "discover" | "matches" | "profile" | "ai" | "settings";
   rightAction?: ReactNode;
 }
 
@@ -89,6 +90,13 @@ export function AppNavbar({ activePage, rightAction }: AppNavbarProps) {
       href: "/profile",
       label: "Profile",
       icon: User,
+      showPulse: false,
+    },
+    {
+      key: "settings" as const,
+      href: "/settings",
+      label: "Safety & Privacy",
+      icon: ShieldCheck,
       showPulse: false,
     },
   ];

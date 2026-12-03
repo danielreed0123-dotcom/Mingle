@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { RouteTransitionLoader } from "@/components/RouteTransitionLoader";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${plusJakarta.variable} ${instrumentSerif.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[#FFFBF7] font-sans text-[#1C1520] selection:bg-[#FFE4E8] selection:text-[#B91C3B]">
+        <RouteTransitionLoader />
         {children}
       </body>
     </html>
