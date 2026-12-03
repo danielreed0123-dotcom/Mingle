@@ -10,9 +10,11 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  Compass,
   GraduationCap,
   Heart,
   Loader2,
+  MessageCircleHeart,
   Plus,
   Star,
   Trash2,
@@ -410,8 +412,32 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
             <MingleLogo size="md" />
           </Link>
 
+          <nav className="hidden items-center gap-1 sm:flex">
+            <Link
+              href="/discover"
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#5A4D61] transition hover:bg-[#FAF5F6] hover:text-[#1C1520]"
+            >
+              <Compass className="h-4 w-4" />
+              <span>Discover</span>
+            </Link>
+            <Link
+              href="/matches"
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#5A4D61] transition hover:bg-[#FAF5F6] hover:text-[#1C1520]"
+            >
+              <MessageCircleHeart className="h-4 w-4" />
+              <span>Matches</span>
+            </Link>
+            <Link
+              href="/profile"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F2] px-3.5 py-2 text-xs font-semibold text-[#E84A5F]"
+            >
+              <User className="h-4 w-4" />
+              <span>Profile</span>
+            </Link>
+          </nav>
+
           <div className="flex items-center gap-3">
-            <span className="hidden items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-medium text-[#15803D] sm:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-medium text-[#15803D] lg:inline-flex">
               <BadgeCheck className="h-3.5 w-3.5" />
               {launchCampus.shortName} · Verified
             </span>
@@ -419,7 +445,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
               <button
                 type="button"
                 onClick={() => setShowDeleteModal(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#EFE2E4] px-3 py-1.5 text-xs font-medium text-[#7D6E82] transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                className="btn-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#7D6E82] transition hover:text-red-700"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Delete profile
@@ -621,7 +647,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
                       <button
                         type="button"
                         onClick={handleStep1Continue}
-                        className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98]"
+                        className="group flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98]"
                       >
                         Continue to Campus Basics
                         <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -854,7 +880,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
                       <button
                         type="button"
                         onClick={handleStep2Continue}
-                        className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98]"
+                        className="group flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98]"
                       >
                         Continue to Bio &amp; Interests
                         <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -1001,12 +1027,12 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
                               }
                             }}
                             placeholder="Add your own interest (e.g. Chess)"
-                            className="flex-1 rounded-xl border border-[#E5D8DB] bg-white px-3.5 py-2 text-xs text-[#1C1520] transition outline-none focus:border-[#E84A5F]"
+                            className="flex-1 rounded-full border border-[#E5D8DB] bg-white px-4 py-2 text-xs text-[#1C1520] transition outline-none focus:border-[#E84A5F]"
                           />
                           <button
                             type="button"
                             onClick={handleAddCustomInterest}
-                            className="rounded-xl border border-[#E5D8DB] bg-[#FAF5F6] px-3.5 py-2 text-xs font-semibold text-[#1C1520] transition hover:bg-[#F2E6E8]"
+                            className="btn-glass rounded-full px-4 py-2 text-xs font-semibold text-[#1C1520] transition"
                           >
                             Add
                           </button>
@@ -1027,7 +1053,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
                         type="button"
                         disabled={saving}
                         onClick={handleSaveProfile}
-                        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98] disabled:opacity-60"
+                        className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98] disabled:opacity-60"
                       >
                         {saving ? (
                           <>
@@ -1067,7 +1093,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
                       <div className="flex flex-col gap-2.5">
                         <Link
                           href="/discover"
-                          className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98]"
+                          className="group flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98]"
                         >
                           Start Discovering on {launchCampus.shortName}
                           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -1076,14 +1102,14 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
                           <button
                             type="button"
                             onClick={() => setStep(1)}
-                            className="flex-1 rounded-2xl border border-[#EAE0E2] px-5 py-3 text-sm font-semibold text-[#4A3E52] transition hover:bg-[#FAF5F6]"
+                            className="btn-glass flex-1 rounded-full px-5 py-3 text-sm font-semibold text-[#4A3E52] transition"
                           >
                             Edit Profile
                           </button>
                           <button
                             type="button"
                             onClick={() => setShowDeleteModal(true)}
-                            className="rounded-2xl border border-red-200 bg-red-50/70 px-5 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+                            className="rounded-full border border-red-200 bg-red-50/70 px-5 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-100"
                           >
                             Delete Profile
                           </button>
@@ -1282,7 +1308,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
               <button
                 type="button"
                 onClick={() => setShowDeleteModal(false)}
-                className="rounded-xl border border-[#EAE0E2] px-4 py-2.5 text-xs font-semibold text-[#5A4D61] transition hover:bg-[#FAF5F6]"
+                className="btn-glass rounded-full px-4 py-2.5 text-xs font-semibold text-[#5A4D61] transition"
               >
                 Cancel
               </button>
@@ -1290,7 +1316,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
                 type="button"
                 disabled={deleting}
                 onClick={handleConfirmDelete}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
               >
                 {deleting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Yes, delete profile

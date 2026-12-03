@@ -14,6 +14,7 @@ import {
   MessageCircleHeart,
   MoreHorizontal,
   RotateCcw,
+  Search,
   SlidersHorizontal,
   User,
   X,
@@ -54,7 +55,8 @@ export function DiscoveryFeed() {
   const [blockedIds, setBlockedIds] = useState<Set<string>>(new Set());
   const [matchCount, setMatchCount] = useState(0);
 
-  // Basic Filters (PRD 1.3)
+  // Basic Filters (PRD 1.3) & Search
+  const [searchQuery, setSearchQuery] = useState("");
   const [genderFilter, setGenderFilter] =
     useState<GenderPreference>("everyone");
   const [minAge, setMinAge] = useState(18);
@@ -63,6 +65,7 @@ export function DiscoveryFeed() {
 
   // Active card photo & swipe gesture state
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [hasSwipedOnce, setHasSwipedOnce] = useState(false);
   const [dragX, setDragX] = useState(0);
   const [dragY, setDragY] = useState(0);
   const [exitDirection, setExitDirection] = useState<"left" | "right" | null>(
@@ -109,28 +112,39 @@ export function DiscoveryFeed() {
     };
   }, [launchCampus.id]);
 
-  const deck = useMemo(
-    () =>
-      filterDiscoveryProfiles(allCandidates, {
-        currentUserId,
-        campusId: launchCampus.id,
-        lookingForGender: genderFilter,
-        minAge,
-        maxAge,
-        swipedUserIds: swipedIds,
-        blockedUserIds: blockedIds,
-      }),
-    [
-      allCandidates,
+  const deck = useMemo(() => {
+    const base = filterDiscoveryProfiles(allCandidates, {
       currentUserId,
-      launchCampus.id,
-      genderFilter,
+      campusId: launchCampus.id,
+      lookingForGender: genderFilter,
       minAge,
       maxAge,
-      swipedIds,
-      blockedIds,
-    ]
-  );
+      swipedUserIds: swipedIds,
+      blockedUserIds: blockedIds,
+    });
+
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return base;
+
+    return base.filter(
+      (p) =>
+        p.display_name.toLowerCase().includes(q) ||
+        p.department.toLowerCase().includes(q) ||
+        p.level.toLowerCase().includes(q) ||
+        p.bio.toLowerCase().includes(q) ||
+        p.interests.some((tag) => tag.toLowerCase().includes(q))
+    );
+  }, [
+    allCandidates,
+    currentUserId,
+    launchCampus.id,
+    genderFilter,
+    minAge,
+    maxAge,
+    swipedIds,
+    blockedIds,
+    searchQuery,
+  ]);
 
   const activeCard = deck[0] ?? null;
   const nextCard = deck[1] ?? null;
@@ -151,6 +165,7 @@ export function DiscoveryFeed() {
       if (!activeCard || exitDirection) return;
 
       const target = activeCard;
+      setHasSwipedOnce(true);
       setExitDirection(action === "like" ? "right" : "left");
 
       // Wait for smooth exit fly-out before advancing deck
@@ -204,6 +219,7 @@ export function DiscoveryFeed() {
     const dy = (e.clientY - pointerStart.current.y) * 0.25;
     if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
       hasMoved.current = true;
+      setHasSwipedOnce(true);
     }
     setDragX(dx);
     setDragY(dy);
@@ -294,42 +310,47 @@ export function DiscoveryFeed() {
       {/* App Navigation Bar */}
       <header className="animate-hero-in sticky top-0 z-30 border-b border-[#F2E6E8] bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/discover" className="inline-flex items-center">
+          <Link href="/" className="inline-flex items-center">
             <MingleLogo size="md" />
           </Link>
 
           <nav className="flex items-center gap-1 sm:gap-2">
             <Link
-              href="/discover"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFF0F2] px-3 py-2 text-xs font-semibold text-[#E84A5F]"
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F2] px-3.5 py-2 text-xs font-semibold text-[#E84A5F]"
             >
               <Compass className="h-4 w-4" />
               <span>Discover</span>
             </Link>
             <Link
+              href="/matches"
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#5A4D61] transition hover:bg-[#FAF5F6] hover:text-[#1C1520]"
+            >
+              <MessageCircleHeart className="h-4 w-4" />
+              <span>Matches</span>
+            </Link>
+            <Link
               href="/profile"
-              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-[#5A4D61] transition hover:bg-[#FAF5F6] hover:text-[#1C1520]"
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#5A4D61] transition hover:bg-[#FAF5F6] hover:text-[#1C1520]"
             >
               <User className="h-4 w-4" />
               <span>Profile</span>
             </Link>
           </nav>
 
-          <button
-            type="button"
-            onClick={() => setShowFilters(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAE0E2] bg-white px-3 py-2 text-xs font-semibold text-[#1C1520] transition hover:border-[#D6C3C8] hover:bg-[#FCF9FA] active:scale-[0.98]"
+          <Link
+            href="/signup"
+            className="btn-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-[#1C1520] transition active:scale-[0.98]"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-[#E84A5F]" />
-            <span className="hidden sm:inline">Filters</span>
-          </button>
+            <span>Join</span>
+          </Link>
         </div>
       </header>
 
       {/* Main Content */}
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 py-6 sm:px-6">
         {/* Compact Header + Active Filter Pills */}
-        <div className="animate-header-in mb-5 flex items-end justify-between gap-3">
+        <div className="animate-header-in mb-4 flex items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl leading-tight font-medium tracking-tight text-[#1C1520] sm:text-3xl">
               Discover on{" "}
@@ -344,11 +365,49 @@ export function DiscoveryFeed() {
           </div>
 
           {matchCount > 0 && (
-            <div className="animate-pop-in inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F2] px-3 py-1.5 text-xs font-semibold text-[#E84A5F]">
+            <Link
+              href="/matches"
+              className="btn-glass animate-pop-in inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#E84A5F] transition"
+            >
               <MessageCircleHeart className="h-3.5 w-3.5" />
               {matchCount} {matchCount === 1 ? "Match" : "Matches"}
-            </div>
+            </Link>
           )}
+        </div>
+
+        {/* Search Pill Bar between Header Text and Card */}
+        <div
+          style={{ animationDelay: "100ms" }}
+          className="animate-header-in mb-5"
+        >
+          <div className="flex items-center gap-2 rounded-full border border-[#EFE2E5] bg-white/85 py-1.5 pr-1.5 pl-4 shadow-[0_2px_14px_rgba(28,21,32,0.05)] backdrop-blur-md transition focus-within:border-[#E84A5F]/60 focus-within:ring-2 focus-within:ring-[#E84A5F]/10">
+            <Search className="h-4 w-4 shrink-0 text-[#8A7D90]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search students, departments, interests..."
+              className="min-w-0 flex-1 bg-transparent text-xs text-[#1C1520] placeholder:text-[#8A7D90] outline-none sm:text-sm"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#8A7D90] transition hover:bg-[#FAF5F6] hover:text-[#1C1520]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowFilters(true)}
+              aria-label="Open discovery filters"
+              className="btn-glass flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#1C1520] transition active:scale-95"
+            >
+              <SlidersHorizontal className="h-4 w-4 text-[#E84A5F]" />
+            </button>
+          </div>
         </div>
 
         {/* Safety feedback toast */}
@@ -418,6 +477,39 @@ export function DiscoveryFeed() {
                     draggable={false}
                     className="h-full w-full object-cover"
                   />
+                )}
+
+                {/* Landing Swipe Hand Gesture Overlay */}
+                {!hasSwipedOnce && !exitDirection && (
+                  <div
+                    aria-hidden="true"
+                    className="animate-pop-in pointer-events-none absolute inset-0 z-20 flex items-center justify-center pb-14"
+                  >
+                    <svg
+                      viewBox="0 0 140 150"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="animate-swipe-hand h-32 w-32 drop-shadow-[0_6px_20px_rgba(0,0,0,0.45)]"
+                    >
+                      <path
+                        d="M96 34C78 24 56 24 38 35"
+                        stroke="rgba(255,255,255,0.88)"
+                        strokeWidth="6.5"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M46 21L35 36L52 40"
+                        stroke="rgba(255,255,255,0.88)"
+                        strokeWidth="6.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M46 49C42.5 41.5 52.5 36.5 56.5 44L69 69V63.5C69 57.5 77.5 55.5 80.5 61L83.5 66.5C85.5 61.5 93 60.5 96 66L98.5 70.5C101 66.5 107.5 67 110 72.5L116 86.5C122.5 101.5 117 121.5 101.5 130C85.5 138.5 66 135 55.5 121.5L38 99C33.5 93.2 41 85.2 47.5 89.2L57.5 95.5L46 49Z"
+                        fill="rgba(255,255,255,0.84)"
+                      />
+                    </svg>
+                  </div>
                 )}
 
                 {/* LIKE / PASS Stamp Overlays */}
@@ -541,7 +633,7 @@ export function DiscoveryFeed() {
                 type="button"
                 onClick={() => triggerSwipe("pass")}
                 aria-label="Pass"
-                className="flex h-16 w-16 items-center justify-center rounded-full border border-[#F0E2E5] bg-white text-[#6E6273] shadow-md transition-all duration-200 hover:scale-105 hover:border-rose-200 hover:text-rose-500 active:scale-95"
+                className="btn-glass flex h-16 w-16 items-center justify-center rounded-full text-[#6E6273] transition-all duration-200 hover:scale-105 hover:text-rose-500 active:scale-95"
               >
                 <X className="h-7 w-7" />
               </button>
@@ -580,7 +672,7 @@ export function DiscoveryFeed() {
               <button
                 type="button"
                 onClick={() => setShowFilters(true)}
-                className="inline-flex items-center gap-1.5 rounded-2xl bg-[#E84A5F] px-5 py-3 text-xs font-semibold text-white transition hover:bg-[#D1364C] active:scale-[0.98]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#E84A5F] px-5 py-3 text-xs font-semibold text-white transition hover:bg-[#D1364C] active:scale-[0.98]"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 Adjust Filters
@@ -588,7 +680,7 @@ export function DiscoveryFeed() {
               <button
                 type="button"
                 onClick={handleResetDemoDeck}
-                className="inline-flex items-center gap-1.5 rounded-2xl border border-[#EAE0E2] px-5 py-3 text-xs font-semibold text-[#5A4D61] transition hover:bg-[#FAF5F6]"
+                className="btn-glass inline-flex items-center gap-1.5 rounded-full px-5 py-3 text-xs font-semibold text-[#5A4D61] transition active:scale-[0.98]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reset Demo Deck
@@ -708,7 +800,7 @@ export function DiscoveryFeed() {
             <button
               type="button"
               onClick={() => setShowFilters(false)}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E84A5F] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#D1364C] active:scale-[0.98]"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#D1364C] active:scale-[0.98]"
             >
               <Check className="h-4 w-4" />
               Apply Filters ({deck.length} available)
@@ -765,14 +857,14 @@ export function DiscoveryFeed() {
               <button
                 type="button"
                 onClick={() => setShowReportModal(false)}
-                className="rounded-xl border border-[#EAE0E2] px-4 py-2.5 text-xs font-semibold text-[#5A4D61] transition hover:bg-[#FAF5F6]"
+                className="btn-glass rounded-full px-4 py-2.5 text-xs font-semibold text-[#5A4D61] transition"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleSubmitReport}
-                className="rounded-xl bg-[#E84A5F] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#D1364C]"
+                className="rounded-full bg-[#E84A5F] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#D1364C]"
               >
                 Submit Report
               </button>
@@ -832,13 +924,19 @@ export function DiscoveryFeed() {
             </p>
 
             <div className="mt-6 space-y-2.5">
+              <Link
+                href={`/matches?chat=${encodeURIComponent(newMatch.id)}`}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D1364C] active:scale-[0.98]"
+              >
+                <MessageCircleHeart className="h-4 w-4" />
+                Send a Message
+              </Link>
               <button
                 type="button"
                 onClick={() => setNewMatch(null)}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D1364C] active:scale-[0.98]"
+                className="btn-glass flex w-full items-center justify-center rounded-full px-5 py-3 text-xs font-semibold text-[#5A4D61] transition active:scale-[0.98]"
               >
-                <MessageCircleHeart className="h-4 w-4" />
-                Keep Swiping (Chat in 1.4)
+                Keep Swiping
               </button>
             </div>
           </div>

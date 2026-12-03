@@ -480,7 +480,7 @@ export function SignupFlow() {
                   type="button"
                   onClick={handleStep1Continue}
                   disabled={Boolean(dob && !dobCheck.valid)}
-                  className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E84A5F] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="group flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Continue
                   <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -688,7 +688,7 @@ export function SignupFlow() {
                 <button
                   type="button"
                   onClick={handleStep2Continue}
-                  className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E84A5F] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98]"
+                  className="group flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98]"
                 >
                   Review &amp; Continue
                   <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -816,7 +816,7 @@ export function SignupFlow() {
                   type="button"
                   disabled={!acceptedLegal || submitting}
                   onClick={handleFinalSubmit}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E84A5F] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {submitting ? (
                     <>
@@ -907,7 +907,7 @@ export function SignupFlow() {
                             type="button"
                             onClick={handleCheckVerified}
                             disabled={checkingVerify}
-                            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#1C1520] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#312638] disabled:opacity-60"
+                            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#1C1520] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#312638] disabled:opacity-60"
                           >
                             {checkingVerify ? (
                               <Loader2 className="h-4 w-4 animate-spin" />
@@ -920,7 +920,7 @@ export function SignupFlow() {
                             type="button"
                             onClick={handleResendEmail}
                             disabled={resendCooldown > 0}
-                            className="w-full rounded-2xl border border-[#EAE0E2] px-5 py-3 text-xs font-semibold text-[#5A4D61] transition hover:bg-[#FAF5F6] disabled:cursor-not-allowed disabled:opacity-60"
+                            className="btn-glass w-full rounded-full px-5 py-3 text-xs font-semibold text-[#5A4D61] transition disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {resendCooldown > 0
                               ? `Resend link in ${resendCooldown}s`
@@ -931,7 +931,7 @@ export function SignupFlow() {
                         <button
                           type="button"
                           onClick={() => router.push("/profile/setup")}
-                          className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#D1364C] active:scale-[0.98]"
+                          className="group flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#D1364C] active:scale-[0.98]"
                         >
                           Continue to Profile Setup
                           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />

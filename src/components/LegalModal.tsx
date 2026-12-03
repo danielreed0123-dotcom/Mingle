@@ -106,7 +106,7 @@ export function LegalModal({ type, onClose }: LegalModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl bg-[#1C1520] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#312638]"
+            className="rounded-full bg-[#1C1520] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#312638]"
           >
             Got it
           </button>

@@ -1,5 +1,5 @@
-import { SignupFlow } from "@/components/SignupFlow";
+import { DiscoveryFeed } from "@/components/DiscoveryFeed";
 
 export default function HomePage() {
-  return <SignupFlow />;
+  return <DiscoveryFeed />;
 }
