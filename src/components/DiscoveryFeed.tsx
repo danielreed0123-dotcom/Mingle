@@ -15,10 +15,10 @@ import {
   MoreHorizontal,
   RotateCcw,
   SlidersHorizontal,
-  Sparkles,
   User,
   X,
 } from "lucide-react";
+import { MingleLogo } from "@/components/MingleLogo";
 import { CAMPUSES } from "@/lib/campuses";
 import { filterDiscoveryProfiles } from "@/lib/discovery-filter";
 import {
@@ -294,13 +294,8 @@ export function DiscoveryFeed() {
       {/* App Navigation Bar */}
       <header className="animate-hero-in sticky top-0 z-30 border-b border-[#F2E6E8] bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/discover" className="inline-flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E84A5F] text-white shadow-sm">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <span className="text-xl font-semibold tracking-tight text-[#1C1520]">
-              Mingle
-            </span>
+          <Link href="/discover" className="inline-flex items-center">
+            <MingleLogo size="md" />
           </Link>
 
           <nav className="flex items-center gap-1 sm:gap-2">

@@ -14,12 +14,12 @@ import {
   Heart,
   Loader2,
   Plus,
-  Sparkles,
   Star,
   Trash2,
   User,
   X,
 } from "lucide-react";
+import { MingleLogo } from "@/components/MingleLogo";
 import { CAMPUSES } from "@/lib/campuses";
 import {
   ACADEMIC_LEVELS,
@@ -406,13 +406,8 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
       {/* Top Bar */}
       <header className="animate-hero-in border-b border-[#F2E6E8] bg-white/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-8">
-          <Link href="/" className="inline-flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E84A5F] text-white shadow-sm">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <span className="text-xl font-semibold tracking-tight text-[#1C1520]">
-              Mingle
-            </span>
+          <Link href="/" className="inline-flex items-center">
+            <MingleLogo size="md" />
           </Link>
 
           <div className="flex items-center gap-3">

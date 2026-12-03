@@ -21,10 +21,10 @@ import {
   Mail,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Upload,
   X,
 } from "lucide-react";
+import { MingleLogo } from "@/components/MingleLogo";
 import { CAMPUSES, getActiveCampuses, getCampusById } from "@/lib/campuses";
 import {
   checkEmailVerificationStatus,
@@ -236,11 +236,8 @@ export function SignupFlow() {
         />
 
         <div className="relative z-10">
-          <div className="animate-hero-in inline-flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E84A5F] shadow-lg shadow-[#E84A5F]/30 transition-transform duration-300 hover:scale-105">
-              <Sparkles className="h-5 w-5 text-white" />
-            </div>
-            <span className="text-2xl font-semibold tracking-tight">Mingle</span>
+          <div className="animate-hero-in">
+            <MingleLogo size="lg" textColorClass="text-white" />
           </div>
 
           <div className="animate-hero-in mt-12 space-y-5">
@@ -312,13 +309,8 @@ export function SignupFlow() {
       <main className="flex min-h-screen flex-col justify-between px-4 py-6 sm:px-8 lg:col-span-7 lg:px-14 lg:py-10">
         {/* Mobile Header */}
         <header className="mx-auto flex w-full max-w-lg items-center justify-between">
-          <div className="flex items-center gap-2 lg:hidden">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E84A5F] text-white">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <span className="text-xl font-semibold tracking-tight text-[#1C1520]">
-              Mingle
-            </span>
+          <div className="lg:hidden">
+            <MingleLogo size="md" />
           </div>
           <div className="hidden lg:block" />
           <div className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#15803D]">
