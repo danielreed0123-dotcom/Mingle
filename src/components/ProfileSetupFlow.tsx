@@ -11,7 +11,6 @@ import {
   Check,
   CheckCircle2,
   GraduationCap,
-  Hand,
   Heart,
   Loader2,
   Plus,
@@ -27,6 +26,7 @@ import {
   GENDER_OPTIONS,
   INTENT_OPTIONS,
   INTEREST_TAGS,
+  LOOKING_FOR_GENDER_OPTIONS,
   MAX_BIO_LENGTH,
   MAX_INTERESTS,
   MAX_PHOTOS,
@@ -40,7 +40,11 @@ import {
   saveStudentProfile,
   type LocalPhotoDraft,
 } from "@/lib/profile-service";
-import type { MingleProfile, UserIntent } from "@/types/mingle";
+import type {
+  GenderPreference,
+  MingleProfile,
+  UserIntent,
+} from "@/types/mingle";
 
 type ProfileStep = 1 | 2 | 3 | 4;
 
@@ -70,6 +74,9 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
   const [displayName, setDisplayName] = useState("");
   const [age, setAge] = useState("20");
   const [gender, setGender] = useState("");
+  const [lookingForGender, setLookingForGender] = useState<
+    GenderPreference | ""
+  >("");
   const [department, setDepartment] = useState("");
   const [customDepartment, setCustomDepartment] = useState("");
   const [level, setLevel] = useState("");
@@ -104,6 +111,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
         setDisplayName(existing.display_name || "");
         setAge(String(existing.age || 20));
         setGender(existing.gender || "");
+        setLookingForGender(existing.looking_for_gender || "");
         const isKnownDept = (OAUSTECH_DEPARTMENTS as readonly string[]).includes(
           existing.department
         );
@@ -279,6 +287,10 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
       setStep2Error("Please select your gender.");
       return;
     }
+    if (!lookingForGender) {
+      setStep2Error("Please select who you're looking for in Discovery.");
+      return;
+    }
     if (!resolvedDepartment) {
       setStep2Error("Please select or enter your department.");
       return;
@@ -341,6 +353,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
         display_name: displayName,
         age: Number(age),
         gender,
+        looking_for_gender: lookingForGender || "everyone",
         campus_id: launchCampus.id,
         campus_name: launchCampus.name,
         department: resolvedDepartment,
@@ -370,6 +383,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
       setDisplayName("");
       setAge("20");
       setGender("");
+      setLookingForGender("");
       setDepartment("");
       setCustomDepartment("");
       setLevel("");
@@ -694,7 +708,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
                       {/* Gender */}
                       <div className="space-y-2">
                         <span className="block text-sm font-semibold text-[#1C1520]">
-                          Gender
+                          I am a
                         </span>
                         <div className="grid grid-cols-3 gap-2.5">
                           {GENDER_OPTIONS.map((option) => {
@@ -718,6 +732,48 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
                             );
                           })}
                         </div>
+                      </div>
+
+                      {/* Looking for (controls Discovery feed gender filter) */}
+                      <div className="space-y-2">
+                        <span className="block text-sm font-semibold text-[#1C1520]">
+                          {gender === "man"
+                            ? "Man looking for"
+                            : gender === "woman"
+                              ? "Woman looking for"
+                              : "Looking for"}
+                        </span>
+                        <div className="grid grid-cols-3 gap-2.5">
+                          {LOOKING_FOR_GENDER_OPTIONS.map((option) => {
+                            const active = lookingForGender === option.value;
+                            return (
+                              <button
+                                key={option.value}
+                                type="button"
+                                onClick={() => {
+                                  setLookingForGender(option.value);
+                                  setStep2Error(null);
+                                }}
+                                className={`rounded-2xl border px-3 py-3 text-sm font-medium transition-all duration-200 active:scale-[0.98] ${
+                                  active
+                                    ? "border-[#E84A5F] bg-[#FFF5F6] text-[#1C1520] ring-2 ring-[#E84A5F]/15"
+                                    : "border-[#EAE0E2] bg-white text-[#5A4D61] hover:border-[#D6C3C8]"
+                                }`}
+                              >
+                                {option.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {lookingForGender && (
+                          <p className="animate-pop-in text-xs text-[#6E6273]">
+                            {lookingForGender === "woman"
+                              ? `You'll see women in your ${launchCampus.shortName} Discovery feed.`
+                              : lookingForGender === "man"
+                                ? `You'll see men in your ${launchCampus.shortName} Discovery feed.`
+                                : `You'll see everyone in your ${launchCampus.shortName} Discovery feed.`}
+                          </p>
+                        )}
                       </div>
 
                       {/* Department */}
@@ -1013,21 +1069,30 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
                         </p>
                       </div>
 
-                      <div className="flex flex-col gap-2.5 sm:flex-row">
-                        <button
-                          type="button"
-                          onClick={() => setStep(1)}
-                          className="flex-1 rounded-2xl border border-[#EAE0E2] px-5 py-3 text-sm font-semibold text-[#4A3E52] transition hover:bg-[#FAF5F6]"
+                      <div className="flex flex-col gap-2.5">
+                        <Link
+                          href="/discover"
+                          className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] hover:shadow-md active:scale-[0.98]"
                         >
-                          Edit Profile
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setShowDeleteModal(true)}
-                          className="rounded-2xl border border-red-200 bg-red-50/70 px-5 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-100"
-                        >
-                          Delete Profile
-                        </button>
+                          Start Discovering on {launchCampus.shortName}
+                          <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                        </Link>
+                        <div className="flex flex-col gap-2.5 sm:flex-row">
+                          <button
+                            type="button"
+                            onClick={() => setStep(1)}
+                            className="flex-1 rounded-2xl border border-[#EAE0E2] px-5 py-3 text-sm font-semibold text-[#4A3E52] transition hover:bg-[#FAF5F6]"
+                          >
+                            Edit Profile
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setShowDeleteModal(true)}
+                            className="rounded-2xl border border-red-200 bg-red-50/70 px-5 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+                          >
+                            Delete Profile
+                          </button>
+                        </div>
                       </div>
                     </div>
                   )}
@@ -1090,16 +1155,39 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
                     </div>
                   )}
 
-                  {/* Swipe Hand Tip (shows when 2+ photos added until first swipe) */}
+                  {/* Swipe Hand Gesture Overlay (matches reference: clean pointing hand + curved arrow) */}
                   {photos.length >= 2 && !hasSwipedPreview && (
                     <div
-                      onPointerDown={(e) => e.stopPropagation()}
-                      className="animate-pop-in pointer-events-none absolute inset-x-0 top-1/2 z-20 flex -translate-y-1/2 justify-center px-4"
+                      aria-hidden="true"
+                      className="animate-pop-in pointer-events-none absolute inset-0 z-20 flex items-center justify-center pb-14"
                     >
-                      <div className="flex items-center gap-2.5 rounded-full border border-white/25 bg-[#1C1520]/80 px-4 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-md">
-                        <Hand className="animate-swipe-hand h-4 w-4 text-[#FF8C9B]" />
-                        <span>Swipe left or right to view photos</span>
-                      </div>
+                      <svg
+                        viewBox="0 0 140 150"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="animate-swipe-hand h-32 w-32 drop-shadow-[0_6px_20px_rgba(0,0,0,0.45)]"
+                      >
+                        {/* Curved swipe arrow above fingertip */}
+                        <path
+                          d="M96 34C78 24 56 24 38 35"
+                          stroke="rgba(255,255,255,0.88)"
+                          strokeWidth="6.5"
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d="M46 21L35 36L52 40"
+                          stroke="rgba(255,255,255,0.88)"
+                          strokeWidth="6.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+
+                        {/* Pointing hand silhouette */}
+                        <path
+                          d="M46 49C42.5 41.5 52.5 36.5 56.5 44L69 69V63.5C69 57.5 77.5 55.5 80.5 61L83.5 66.5C85.5 61.5 93 60.5 96 66L98.5 70.5C101 66.5 107.5 67 110 72.5L116 86.5C122.5 101.5 117 121.5 101.5 130C85.5 138.5 66 135 55.5 121.5L38 99C33.5 93.2 41 85.2 47.5 89.2L57.5 95.5L46 49Z"
+                          fill="rgba(255,255,255,0.84)"
+                        />
+                      </svg>
                     </div>
                   )}
 

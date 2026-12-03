@@ -1,4 +1,4 @@
-import type { UserIntent } from "@/types/mingle";
+import type { GenderPreference, UserIntent } from "@/types/mingle";
 
 export const OAUSTECH_DEPARTMENTS = [
   "Computer Science",
@@ -44,6 +44,15 @@ export const GENDER_OPTIONS = [
   { value: "man", label: "Man" },
   { value: "non_binary", label: "Non-binary" },
 ] as const;
+
+export const LOOKING_FOR_GENDER_OPTIONS: {
+  value: GenderPreference;
+  label: string;
+}[] = [
+  { value: "woman", label: "Women" },
+  { value: "man", label: "Men" },
+  { value: "everyone", label: "Everyone" },
+];
 
 export const INTENT_OPTIONS: {
   value: UserIntent;

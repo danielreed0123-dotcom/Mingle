@@ -9,7 +9,12 @@ import {
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { auth, db, isFirebaseConfigured, storage } from "@/lib/firebase";
 import { compressImageFile } from "@/lib/validation";
-import type { MingleProfile, ProfilePhoto, UserIntent } from "@/types/mingle";
+import type {
+  GenderPreference,
+  MingleProfile,
+  ProfilePhoto,
+  UserIntent,
+} from "@/types/mingle";
 
 const LOCAL_PROFILE_KEY = "mingle_demo_profile_v1";
 
@@ -24,6 +29,7 @@ export interface SaveProfileInput {
   display_name: string;
   age: number;
   gender: string;
+  looking_for_gender: GenderPreference;
   campus_id: string;
   campus_name: string;
   department: string;
@@ -86,6 +92,7 @@ export async function saveStudentProfile(
       display_name: input.display_name.trim(),
       age: input.age,
       gender: input.gender,
+      looking_for_gender: input.looking_for_gender,
       campus_id: input.campus_id,
       campus_name: input.campus_name,
       department: input.department.trim(),
@@ -143,6 +150,7 @@ export async function saveStudentProfile(
     display_name: input.display_name.trim(),
     age: input.age,
     gender: input.gender,
+    looking_for_gender: input.looking_for_gender,
     campus_id: input.campus_id,
     campus_name: input.campus_name,
     department: input.department.trim(),
@@ -169,6 +177,7 @@ export async function saveStudentProfile(
   await updateDoc(doc(db, "users", uid), {
     display_name: profile.display_name,
     gender: profile.gender,
+    looking_for_gender: profile.looking_for_gender,
     department: profile.department,
     level: profile.level,
     status: "active",

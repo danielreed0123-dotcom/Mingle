@@ -15,6 +15,10 @@ export type AccountStatus =
 
 export type UserIntent = "dating" | "friends" | "just_vibes";
 
+export type GenderIdentity = "woman" | "man" | "non_binary";
+
+export type GenderPreference = "woman" | "man" | "everyone";
+
 export interface Campus {
   id: string;
   name: string;
@@ -66,7 +70,8 @@ export interface MingleProfile {
   user_id: string;
   display_name: string;
   age: number;
-  gender: string;
+  gender: GenderIdentity | string;
+  looking_for_gender: GenderPreference;
   campus_id: string;
   campus_name: string;
   department: string;

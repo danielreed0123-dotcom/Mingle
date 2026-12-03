@@ -63,12 +63,17 @@ body {
 }
 
 @keyframes swipe-hand {
-  0%,
-  100% {
-    transform: translateX(-8px) rotate(-10deg);
+  0% {
+    transform: translateX(22px) rotate(8deg);
+    opacity: 0.72;
   }
   50% {
-    transform: translateX(8px) rotate(10deg);
+    transform: translateX(-22px) rotate(-10deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(22px) rotate(8deg);
+    opacity: 0.72;
   }
 }
 
@@ -135,7 +140,7 @@ body {
 }
 
 .animate-swipe-hand {
-  animation: swipe-hand 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: swipe-hand 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 .animate-backdrop-in {
