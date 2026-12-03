@@ -15,10 +15,9 @@ import {
   MoreHorizontal,
   Search,
   Send,
-  User,
   UserX,
 } from "lucide-react";
-import { MingleLogo } from "@/components/MingleLogo";
+import { AppNavbar } from "@/components/AppNavbar";
 import {
   fetchActiveMatches,
   sendChatMessage,
@@ -235,37 +234,9 @@ export function MatchesChat() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FFFBF7]">
-      {/* App Header */}
-      <header className="animate-hero-in sticky top-0 z-30 border-b border-[#F2E6E8] bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/discover" className="inline-flex items-center">
-            <MingleLogo size="md" />
-          </Link>
-
-          <nav className="flex items-center gap-1 sm:gap-2">
-            <Link
-              href="/discover"
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#5A4D61] transition hover:bg-[#FAF5F6] hover:text-[#1C1520]"
-            >
-              <Compass className="h-4 w-4" />
-              <span>Discover</span>
-            </Link>
-            <Link
-              href="/matches"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F2] px-3.5 py-2 text-xs font-semibold text-[#E84A5F]"
-            >
-              <MessageCircleHeart className="h-4 w-4" />
-              <span>Matches</span>
-            </Link>
-            <Link
-              href="/profile"
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#5A4D61] transition hover:bg-[#FAF5F6] hover:text-[#1C1520]"
-            >
-              <User className="h-4 w-4" />
-              <span>Profile</span>
-            </Link>
-          </nav>
-
+      <AppNavbar
+        activePage="matches"
+        rightAction={
           <button
             type="button"
             onClick={handleEnableNotifications}
@@ -280,8 +251,8 @@ export function MatchesChat() {
               {notifEnabled ? "Alerts On" : "Enable Alerts"}
             </span>
           </button>
-        </div>
-      </header>
+        }
+      />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6">
         <div className="animate-header-in mb-5 flex items-end justify-between gap-3">

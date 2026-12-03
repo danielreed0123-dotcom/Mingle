@@ -10,18 +10,16 @@ import {
   Camera,
   Check,
   CheckCircle2,
-  Compass,
   GraduationCap,
   Heart,
   Loader2,
-  MessageCircleHeart,
   Plus,
   Star,
   Trash2,
   User,
   X,
 } from "lucide-react";
-import { MingleLogo } from "@/components/MingleLogo";
+import { AppNavbar } from "@/components/AppNavbar";
 import { CAMPUSES } from "@/lib/campuses";
 import {
   ACADEMIC_LEVELS,
@@ -405,55 +403,21 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
 
   return (
     <div className="min-h-screen bg-[#FFFBF7]">
-      {/* Top Bar */}
-      <header className="animate-hero-in border-b border-[#F2E6E8] bg-white/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-8">
-          <Link href="/" className="inline-flex items-center">
-            <MingleLogo size="md" />
-          </Link>
-
-          <nav className="hidden items-center gap-1 sm:flex">
-            <Link
-              href="/discover"
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#5A4D61] transition hover:bg-[#FAF5F6] hover:text-[#1C1520]"
+      <AppNavbar
+        activePage="profile"
+        rightAction={
+          hasExistingProfile ? (
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(true)}
+              className="btn-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#7D6E82] transition hover:text-red-700"
             >
-              <Compass className="h-4 w-4" />
-              <span>Discover</span>
-            </Link>
-            <Link
-              href="/matches"
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#5A4D61] transition hover:bg-[#FAF5F6] hover:text-[#1C1520]"
-            >
-              <MessageCircleHeart className="h-4 w-4" />
-              <span>Matches</span>
-            </Link>
-            <Link
-              href="/profile"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F2] px-3.5 py-2 text-xs font-semibold text-[#E84A5F]"
-            >
-              <User className="h-4 w-4" />
-              <span>Profile</span>
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <span className="hidden items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-medium text-[#15803D] lg:inline-flex">
-              <BadgeCheck className="h-3.5 w-3.5" />
-              {launchCampus.shortName} · Verified
-            </span>
-            {hasExistingProfile && (
-              <button
-                type="button"
-                onClick={() => setShowDeleteModal(true)}
-                className="btn-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#7D6E82] transition hover:text-red-700"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Delete profile
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+              <Trash2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Delete profile</span>
+            </button>
+          ) : null
+        }
+      />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 lg:py-10">
         {/* Page Hero Header */}
