@@ -387,14 +387,14 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
             <MingleLogo size="md" textColorClass="text-white" />
           </div>
           <div className="hidden lg:block" />
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/25 bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-100 backdrop-blur-xs lg:border-transparent lg:bg-[#ECFDF5] lg:text-[#15803D] lg:backdrop-blur-none">
+          <div className="hidden items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#15803D] lg:inline-flex">
             <ShieldCheck className="h-3.5 w-3.5" />
             18+ Verified Campus Only
           </div>
         </header>
 
         {/* Mobile-Only Hero Copy Above Form */}
-        <div className="animate-hero-in relative z-10 mx-auto mt-6 w-full max-w-lg space-y-3 text-white lg:hidden">
+        <div className="animate-hero-in relative z-10 mx-auto mt-8 mb-10 w-full max-w-lg space-y-3 text-white lg:hidden">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-medium text-[#FFD1D7] backdrop-blur-xs">
             <BadgeCheck className="h-3.5 w-3.5" />
             Verified students only · 18+
@@ -415,7 +415,7 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
           </p>
         </div>
 
-        <div className="relative z-10 mx-auto my-6 w-full max-w-lg lg:my-8">
+        <div className="relative z-10 mx-auto my-4 w-full max-w-lg lg:my-8">
           {/* Progress Bar for Steps 1–3 (only in Sign-Up mode) */}
           {authMode === "signup" && step !== 4 && (
             <div
