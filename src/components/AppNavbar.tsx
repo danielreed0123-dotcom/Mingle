@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  Compass,
+  LogOut,
   Menu,
   MessageCircleHeart,
   User,
@@ -11,15 +12,48 @@ import {
   X,
 } from "lucide-react";
 import { MingleLogo } from "@/components/MingleLogo";
+import { signOutStudent, subscribeToAuthSession } from "@/lib/auth-service";
+import { checkHasUnreadMessages } from "@/lib/chat-service";
 
 interface AppNavbarProps {
-  activePage: "discover" | "matches" | "profile";
+  activePage: "discover" | "matches" | "profile" | "ai";
   rightAction?: ReactNode;
 }
 
 export function AppNavbar({ activePage, rightAction }: AppNavbarProps) {
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isSignedIn, setIsSignedIn] = useState(false);
+  const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const [hasUnread, setHasUnread] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToAuthSession((session) => {
+      setIsSignedIn(session.isSignedIn);
+      setSignedInEmail(session.email);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    const refreshUnread = () => {
+      checkHasUnreadMessages().then((unread) => {
+        if (mounted) setHasUnread(unread);
+      });
+    };
+
+    refreshUnread();
+    window.addEventListener("mingle-messages-changed", refreshUnread);
+    window.addEventListener("storage", refreshUnread);
+    return () => {
+      mounted = false;
+      window.removeEventListener("mingle-messages-changed", refreshUnread);
+      window.removeEventListener("storage", refreshUnread);
+    };
+  }, [activePage]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -44,22 +78,18 @@ export function AppNavbar({ activePage, rightAction }: AppNavbarProps) {
 
   const navItems = [
     {
-      key: "discover" as const,
-      href: "/",
-      label: "Discover",
-      icon: Compass,
-    },
-    {
       key: "matches" as const,
       href: "/matches",
-      label: "Matches",
+      label: "Chat",
       icon: MessageCircleHeart,
+      showPulse: hasUnread,
     },
     {
       key: "profile" as const,
       href: "/profile",
       label: "Profile",
       icon: User,
+      showPulse: false,
     },
   ];
 
@@ -79,12 +109,20 @@ export function AppNavbar({ activePage, rightAction }: AppNavbarProps) {
               onClick={() => setMenuOpen((v) => !v)}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
-              className="btn-glass flex h-10 w-10 items-center justify-center rounded-full text-[#1C1520] transition active:scale-95"
+              className="btn-glass relative flex h-10 w-10 items-center justify-center rounded-full text-[#1C1520] transition active:scale-95"
             >
               {menuOpen ? (
                 <X className="h-4 w-4" />
               ) : (
                 <Menu className="h-4 w-4" />
+              )}
+
+              {/* Pulsing dot on hamburger when user has unread messages */}
+              {hasUnread && !menuOpen && (
+                <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#E84A5F] opacity-75" />
+                  <span className="relative inline-flex h-3 w-3 rounded-full border-2 border-white bg-[#E84A5F]" />
+                </span>
               )}
             </button>
 
@@ -99,18 +137,27 @@ export function AppNavbar({ activePage, rightAction }: AppNavbarProps) {
                         key={item.key}
                         href={item.href}
                         onClick={() => setMenuOpen(false)}
-                        className={`flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition ${
+                        className={`flex items-center justify-between rounded-full px-4 py-2.5 text-sm font-medium transition ${
                           isActive
                             ? "bg-[#FFF0F2] font-semibold text-[#E84A5F]"
                             : "text-[#1C1520] hover:bg-[#FAF5F6]"
                         }`}
                       >
-                        <Icon
-                          className={`h-4 w-4 ${
-                            isActive ? "text-[#E84A5F]" : "text-[#6E6273]"
-                          }`}
-                        />
-                        <span>{item.label}</span>
+                        <span className="flex items-center gap-3">
+                          <Icon
+                            className={`h-4 w-4 ${
+                              isActive ? "text-[#E84A5F]" : "text-[#6E6273]"
+                            }`}
+                          />
+                          <span>{item.label}</span>
+                        </span>
+
+                        {item.showPulse && (
+                          <span className="relative flex h-2.5 w-2.5">
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#E84A5F] opacity-75" />
+                            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#E84A5F]" />
+                          </span>
+                        )}
                       </Link>
                     );
                   })}
@@ -118,14 +165,42 @@ export function AppNavbar({ activePage, rightAction }: AppNavbarProps) {
 
                 <div className="my-2 border-t border-[#F4EAEC]" />
 
-                <Link
-                  href="/signup"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D1364C] active:scale-[0.98]"
-                >
-                  <UserPlus className="h-4 w-4" />
-                  <span>Create Account</span>
-                </Link>
+                {isSignedIn ? (
+                  <div className="space-y-1.5">
+                    {signedInEmail && (
+                      <p className="truncate px-4 text-[11px] text-[#7D7082]">
+                        Signed in as {signedInEmail}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      disabled={signingOut}
+                      onClick={async () => {
+                        setSigningOut(true);
+                        try {
+                          await signOutStudent();
+                          setMenuOpen(false);
+                          router.push("/signup");
+                        } finally {
+                          setSigningOut(false);
+                        }
+                      }}
+                      className="btn-glass flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-[#E84A5F] transition active:scale-[0.98] disabled:opacity-60"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <Link
+                    href="/signup"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D1364C] active:scale-[0.98]"
+                  >
+                    <UserPlus className="h-4 w-4" />
+                    <span>Create Account</span>
+                  </Link>
+                )}
               </div>
             )}
           </div>

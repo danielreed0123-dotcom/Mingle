@@ -28,6 +28,44 @@ export interface ChatMessage {
 
 const LOCAL_MATCHES_KEY = "mingle_demo_matches_v1";
 const LOCAL_MESSAGES_PREFIX = "mingle_demo_messages_v1_";
+const LOCAL_READ_PREFIX = "mingle_demo_read_v1_";
+
+export function notifyMessagesChanged(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("mingle-messages-changed"));
+  }
+}
+
+export function markMatchMessagesRead(matchId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      `${LOCAL_READ_PREFIX}${matchId}`,
+      new Date().toISOString()
+    );
+    notifyMessagesChanged();
+  } catch {
+    // ignore
+  }
+}
+
+export async function checkHasUnreadMessages(): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  const { currentUserId, matches } = await fetchActiveMatches();
+  if (matches.length === 0) return false;
+
+  for (const match of matches) {
+    const readIso = window.localStorage.getItem(`${LOCAL_READ_PREFIX}${match.id}`);
+    const msgs = readLocalMessages(match.id, match.other_profile.user_id);
+    const hasIncoming = msgs.some((m) => {
+      if (m.sender_id === currentUserId) return false;
+      if (!readIso) return true;
+      return new Date(m.created_at).getTime() > new Date(readIso).getTime();
+    });
+    if (hasIncoming) return true;
+  }
+  return false;
+}
 
 function getDemoStarterMatches(): MatchRecord[] {
   const starterProfile = DEMO_OAUSTECH_PROFILES[0]; // Amaka

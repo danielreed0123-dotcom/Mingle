@@ -7,6 +7,7 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { setDemoSignedIn } from "@/lib/auth-service";
 import { auth, db, isFirebaseConfigured, storage } from "@/lib/firebase";
 import { compressImageFile } from "@/lib/validation";
 import type {
@@ -110,6 +111,7 @@ export async function saveStudentProfile(
     if (typeof window !== "undefined") {
       try {
         window.localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(profile));
+        setDemoSignedIn(`${profile.display_name.toLowerCase().replace(/\s+/g, ".")}@oaustech.edu.ng`);
       } catch {
         // Ignore storage quota errors in demo mode
       }

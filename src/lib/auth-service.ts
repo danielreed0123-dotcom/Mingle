@@ -1,7 +1,10 @@
 import {
   createUserWithEmailAndPassword,
-  sendEmailVerification,
+  onAuthStateChanged,
   reload,
+  sendEmailVerification,
+  signOut,
+  type Unsubscribe,
   type User,
 } from "firebase/auth";
 import { doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
@@ -50,6 +53,75 @@ export function mapFirebaseError(error: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
+const DEMO_AUTH_KEY = "mingle_demo_signed_in_v1";
+
+export function notifyAuthChanged(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("mingle-auth-changed"));
+  }
+}
+
+export function setDemoSignedIn(email: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (email) {
+      window.localStorage.setItem(DEMO_AUTH_KEY, email);
+    } else {
+      window.localStorage.removeItem(DEMO_AUTH_KEY);
+    }
+    notifyAuthChanged();
+  } catch {
+    // ignore
+  }
+}
+
+export function getDemoSignedInEmail(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(DEMO_AUTH_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function subscribeToAuthSession(
+  onChange: (session: { isSignedIn: boolean; email: string | null }) => void
+): Unsubscribe {
+  if (isFirebaseConfigured && auth) {
+    return onAuthStateChanged(auth, (user) => {
+      if (user) {
+        onChange({ isSignedIn: true, email: user.email });
+      } else {
+        const demoEmail = getDemoSignedInEmail();
+        onChange({ isSignedIn: Boolean(demoEmail), email: demoEmail });
+      }
+    });
+  }
+
+  const emitDemo = () => {
+    const demoEmail = getDemoSignedInEmail();
+    onChange({ isSignedIn: Boolean(demoEmail), email: demoEmail });
+  };
+  emitDemo();
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("mingle-auth-changed", emitDemo);
+    window.addEventListener("storage", emitDemo);
+    return () => {
+      window.removeEventListener("mingle-auth-changed", emitDemo);
+      window.removeEventListener("storage", emitDemo);
+    };
+  }
+  return () => {};
+}
+
+export async function signOutStudent(): Promise<void> {
+  setDemoSignedIn(null);
+  if (isFirebaseConfigured && auth) {
+    await signOut(auth);
+  }
+}
+
 export async function registerStudentAccount(
   payload: SignupPayload
 ): Promise<SignupResult> {
@@ -58,6 +130,7 @@ export async function registerStudentAccount(
   // Graceful preview mode when Firebase .env.local keys are not yet configured
   if (!isFirebaseConfigured || !auth || !db) {
     await new Promise((r) => setTimeout(r, 700));
+    setDemoSignedIn(normalizedEmail);
     return {
       uid: `demo_${Date.now()}`,
       email: normalizedEmail,

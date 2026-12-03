@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { AppNavbar } from "@/components/AppNavbar";
+import { BottomDock } from "@/components/BottomDock";
 import { CAMPUSES } from "@/lib/campuses";
 import { filterDiscoveryProfiles } from "@/lib/discovery-filter";
 import {
@@ -306,7 +307,7 @@ export function DiscoveryFeed() {
     "Everyone";
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FFFBF7]">
+    <div className="flex min-h-screen flex-col bg-[#FFFBF7] pb-24">
       <AppNavbar activePage="discover" />
 
       {/* Main Content */}
@@ -904,6 +905,8 @@ export function DiscoveryFeed() {
           </div>
         </div>
       )}
+
+      <BottomDock active="discover" />
     </div>
   );
 }

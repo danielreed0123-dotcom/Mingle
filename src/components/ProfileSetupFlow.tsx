@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { AppNavbar } from "@/components/AppNavbar";
+import { BottomDock } from "@/components/BottomDock";
 import { CAMPUSES } from "@/lib/campuses";
 import {
   ACADEMIC_LEVELS,
@@ -402,7 +403,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
   const isEditMode = mode === "edit" || hasExistingProfile;
 
   return (
-    <div className="min-h-screen bg-[#FFFBF7]">
+    <div className="min-h-screen bg-[#FFFBF7] pb-24">
       <AppNavbar
         activePage="profile"
         rightAction={
@@ -1289,6 +1290,8 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
           </div>
         </div>
       )}
+
+      <BottomDock active="profile" />
     </div>
   );
 }

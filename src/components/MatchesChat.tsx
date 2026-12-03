@@ -18,8 +18,10 @@ import {
   UserX,
 } from "lucide-react";
 import { AppNavbar } from "@/components/AppNavbar";
+import { BottomDock } from "@/components/BottomDock";
 import {
   fetchActiveMatches,
+  markMatchMessagesRead,
   sendChatMessage,
   subscribeToMatchMessages,
   unmatchUser,
@@ -115,6 +117,7 @@ export function MatchesChat() {
       activeMatch.other_profile.user_id,
       (list) => {
         setMessages(list);
+        markMatchMessagesRead(activeMatch.id);
       }
     );
 
@@ -233,7 +236,7 @@ export function MatchesChat() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FFFBF7]">
+    <div className="flex min-h-screen flex-col bg-[#FFFBF7] pb-24">
       <AppNavbar
         activePage="matches"
         rightAction={
@@ -578,6 +581,8 @@ export function MatchesChat() {
           </div>
         </div>
       )}
+
+      <BottomDock active="chat" />
     </div>
   );
 }
