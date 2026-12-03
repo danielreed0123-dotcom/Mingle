@@ -92,8 +92,11 @@ export function validatePassword(password: string): {
 }
 
 /**
- * Compresses an uploaded image client-side before sending to Firebase Storage
+ * Compresses an uploaded image client-side before sending to storage
  * to keep data usage low on campus networks (PRD Section 8).
+ * Uses createImageBitmap when available, falls back to HTMLImageElement,
+ * and returns the original file if under 5 MB when browser decoding fails
+ * (e.g. HEIC/HEIF on desktop browsers or memory-constrained mobile devices).
  */
 export async function compressImageFile(
   file: File,
@@ -102,43 +105,87 @@ export async function compressImageFile(
 ): Promise<Blob> {
   if (typeof window === "undefined") return file;
 
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const objectUrl = URL.createObjectURL(file);
+  const MAX_RAW_FALLBACK_BYTES = 5 * 1024 * 1024;
 
-    img.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-      let { width, height } = img;
-      if (width > maxDimension || height > maxDimension) {
-        const ratio = Math.min(maxDimension / width, maxDimension / height);
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
+  const encodeCanvas = (
+    source: CanvasImageSource,
+    srcWidth: number,
+    srcHeight: number
+  ): Promise<Blob | null> => {
+    let width = srcWidth || maxDimension;
+    let height = srcHeight || maxDimension;
+    if (width > maxDimension || height > maxDimension) {
+      const ratio = Math.min(maxDimension / width, maxDimension / height);
+      width = Math.max(1, Math.round(width * ratio));
+      height = Math.max(1, Math.round(height * ratio));
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return Promise.resolve(null);
+
+    ctx.drawImage(source, 0, 0, width, height);
+    return new Promise((resolve) => {
+      canvas.toBlob((blob) => resolve(blob), "image/jpeg", quality);
+    });
+  };
+
+  // 1. Try createImageBitmap first (handles EXIF orientation and avoids blob URL issues)
+  if (typeof createImageBitmap === "function") {
+    try {
+      const bitmap = await createImageBitmap(file);
+      try {
+        const blob = await encodeCanvas(bitmap, bitmap.width, bitmap.height);
+        if (blob) return blob;
+      } finally {
+        bitmap.close();
       }
+    } catch {
+      // Fall through to HTMLImageElement
+    }
+  }
 
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        resolve(file);
-        return;
-      }
-      ctx.drawImage(img, 0, 0, width, height);
-      canvas.toBlob(
-        (blob) => {
-          if (blob) resolve(blob);
-          else resolve(file);
-        },
-        "image/jpeg",
-        quality
-      );
-    };
+  // 2. Fallback to HTMLImageElement + ObjectURL
+  try {
+    const blob = await new Promise<Blob | null>((resolve, reject) => {
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(file);
 
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error("Could not process the selected image."));
-    };
+      img.onload = async () => {
+        URL.revokeObjectURL(objectUrl);
+        try {
+          const encoded = await encodeCanvas(
+            img,
+            img.naturalWidth || img.width,
+            img.naturalHeight || img.height
+          );
+          resolve(encoded);
+        } catch (err) {
+          reject(err);
+        }
+      };
 
-    img.src = objectUrl;
-  });
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error("Image decode failed"));
+      };
+
+      img.src = objectUrl;
+    });
+
+    if (blob) return blob;
+  } catch {
+    // Fall through to raw file fallback
+  }
+
+  // 3. If browser couldn't decode (e.g. HEIC or large camera photo), pass original if <= 5 MB
+  if (file.size > 0 && file.size <= MAX_RAW_FALLBACK_BYTES) {
+    return file;
+  }
+
+  throw new Error(
+    "This photo couldn't be compressed and is over 5 MB. Please choose a smaller JPG, PNG, or WebP image."
+  );
 }

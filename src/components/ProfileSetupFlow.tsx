@@ -222,8 +222,12 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
     const nextDrafts: LocalPhotoDraft[] = [];
 
     for (const file of incoming) {
-      if (!file.type.startsWith("image/")) {
-        setPhotoError("Only image files (JPG, PNG, WebP) are supported.");
+      const isImageByMime = file.type.startsWith("image/");
+      const isImageByExt = /\.(jpe?g|png|webp|heic|heif|avif|gif)$/i.test(
+        file.name
+      );
+      if (!isImageByMime && !(file.type === "" && isImageByExt)) {
+        setPhotoError("Only image files (JPG, PNG, WebP, HEIC) are supported.");
         continue;
       }
       if (file.size > 10 * 1024 * 1024) {

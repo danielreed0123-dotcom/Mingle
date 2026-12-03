@@ -11,6 +11,9 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/jpg",
   "image/png",
   "image/webp",
+  "image/heic",
+  "image/heif",
+  "image/avif",
 ]);
 
 async function verifyFirebaseIdToken(idToken: string): Promise<string | null> {
