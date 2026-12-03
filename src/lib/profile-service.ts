@@ -6,9 +6,9 @@ import {
   setDoc,
   updateDoc,
 } from "firebase/firestore";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { setDemoSignedIn } from "@/lib/auth-service";
-import { auth, db, isFirebaseConfigured, storage } from "@/lib/firebase";
+import { auth, db, isFirebaseConfigured } from "@/lib/firebase";
+import { uploadFileToR2 } from "@/lib/storage-service";
 import { compressImageFile } from "@/lib/validation";
 import type {
   GenderPreference,
@@ -70,7 +70,7 @@ export async function saveStudentProfile(
   input: SaveProfileInput
 ): Promise<{ profile: MingleProfile; demoMode: boolean }> {
   // Demo / local fallback when Firebase isn't configured or user isn't signed in yet
-  if (!isFirebaseConfigured || !auth?.currentUser || !db || !storage) {
+  if (!isFirebaseConfigured || !auth?.currentUser || !db) {
     await new Promise((r) => setTimeout(r, 500));
 
     const resolvedPhotos: ProfilePhoto[] = [];
@@ -136,9 +136,10 @@ export async function saveStudentProfile(
 
     if (item.file) {
       const compressed = await compressImageFile(item.file, 1080, 0.78);
-      const photoRef = ref(storage, `profiles/${uid}/${item.id}.jpg`);
-      await uploadBytes(photoRef, compressed, { contentType: "image/jpeg" });
-      const downloadUrl = await getDownloadURL(photoRef);
+      const downloadUrl = await uploadFileToR2(compressed, {
+        folder: "profiles",
+        fileId: item.id,
+      });
       uploadedPhotos.push({
         id: item.id,
         url: downloadUrl,

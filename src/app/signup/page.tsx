@@ -1,5 +1,5 @@
-import { SignupFlow } from "@/components/SignupFlow";
+import { OnboardingGate } from "@/components/OnboardingIntro";
 
 export default function SignupPage() {
-  return <SignupFlow />;
+  return <OnboardingGate />;
 }

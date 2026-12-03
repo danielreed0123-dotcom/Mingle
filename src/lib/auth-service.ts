@@ -3,13 +3,14 @@ import {
   onAuthStateChanged,
   reload,
   sendEmailVerification,
+  signInWithEmailAndPassword,
   signOut,
   type Unsubscribe,
   type User,
 } from "firebase/auth";
 import { doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { auth, db, isFirebaseConfigured, storage } from "@/lib/firebase";
+import { auth, db, isFirebaseConfigured } from "@/lib/firebase";
+import { uploadFileToR2 } from "@/lib/storage-service";
 import { compressImageFile } from "@/lib/validation";
 import type { Campus, VerificationMethod } from "@/types/mingle";
 
@@ -122,6 +123,30 @@ export async function signOutStudent(): Promise<void> {
   }
 }
 
+export async function signInStudentAccount(
+  email: string,
+  password: string
+): Promise<{ uid: string; email: string; demoMode: boolean }> {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  if (!isFirebaseConfigured || !auth) {
+    await new Promise((r) => setTimeout(r, 500));
+    setDemoSignedIn(normalizedEmail);
+    return {
+      uid: `demo_${Date.now()}`,
+      email: normalizedEmail,
+      demoMode: true,
+    };
+  }
+
+  const cred = await signInWithEmailAndPassword(auth, normalizedEmail, password);
+  return {
+    uid: cred.user.uid,
+    email: cred.user.email ?? normalizedEmail,
+    demoMode: false,
+  };
+}
+
 export async function registerStudentAccount(
   payload: SignupPayload
 ): Promise<SignupResult> {
@@ -149,13 +174,11 @@ export async function registerStudentAccount(
   let studentIdUrl: string | null = null;
 
   if (payload.verificationMethod === "student_id" && payload.studentIdFile) {
-    if (!storage) {
-      throw new Error("Firebase Storage is not configured.");
-    }
     const compressed = await compressImageFile(payload.studentIdFile);
-    const idRef = ref(storage, `verifications/${firebaseUser.uid}/student-id.jpg`);
-    await uploadBytes(idRef, compressed, { contentType: "image/jpeg" });
-    studentIdUrl = await getDownloadURL(idRef);
+    studentIdUrl = await uploadFileToR2(compressed, {
+      folder: "verifications",
+      fileId: "student-id",
+    });
   } else if (payload.verificationMethod === "school_email") {
     await sendEmailVerification(firebaseUser);
   }

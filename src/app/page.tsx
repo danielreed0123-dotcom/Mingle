@@ -1,5 +1,5 @@
-import { DiscoveryFeed } from "@/components/DiscoveryFeed";
+import { HomeEntryGate } from "@/components/HomeEntryGate";
 
 export default function HomePage() {
-  return <DiscoveryFeed />;
+  return <HomeEntryGate />;
 }

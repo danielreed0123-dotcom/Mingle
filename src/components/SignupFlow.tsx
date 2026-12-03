@@ -31,6 +31,7 @@ import {
   mapFirebaseError,
   registerStudentAccount,
   resendVerificationEmail,
+  signInStudentAccount,
   type SignupResult,
 } from "@/lib/auth-service";
 import {
@@ -49,10 +50,21 @@ const STEP_LABELS: Record<Exclude<Step, 4>, string> = {
   3: "Safety & Terms",
 };
 
-export function SignupFlow() {
+interface SignupFlowProps {
+  initialAuthMode?: "signup" | "signin";
+}
+
+export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {}) {
   const router = useRouter();
   const activeCampuses = useMemo(() => getActiveCampuses(), []);
+  const [authMode, setAuthMode] = useState<"signup" | "signin">(initialAuthMode);
   const [step, setStep] = useState<Step>(1);
+
+  // Sign-In state
+  const [signInEmail, setSignInEmail] = useState("");
+  const [signInPassword, setSignInPassword] = useState("");
+  const [signInError, setSignInError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
 
   // Step 1 state
   const [campusId, setCampusId] = useState<string>(activeCampuses[0]?.id ?? "");
@@ -97,11 +109,55 @@ export function SignupFlow() {
     const timer = setInterval(() => {
       setResendCooldown((prev) => Math.max(0, prev - 1));
     }, 1000);
-    return () => clearInterval(timer);
+    async function handleSignInSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSignInError(null);
+    if (!isValidEmailFormat(signInEmail)) {
+      setSignInError("Please enter a valid email address.");
+      return;
+    }
+    if (signInPassword.length < 6) {
+      setSignInError("Please enter your password.");
+      return;
+    }
+    setSigningIn(true);
+    try {
+      await signInStudentAccount(signInEmail, signInPassword);
+      router.push("/");
+    } catch (err) {
+      setSignInError(mapFirebaseError(err));
+    } finally {
+      setSigningIn(false);
+    }
+  }
+
+  return () => clearInterval(timer);
   }, [resendCooldown]);
 
   useEffect(() => {
-    return () => {
+    async function handleSignInSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSignInError(null);
+    if (!isValidEmailFormat(signInEmail)) {
+      setSignInError("Please enter a valid email address.");
+      return;
+    }
+    if (signInPassword.length < 6) {
+      setSignInError("Please enter your password.");
+      return;
+    }
+    setSigningIn(true);
+    try {
+      await signInStudentAccount(signInEmail, signInPassword);
+      router.push("/");
+    } catch (err) {
+      setSignInError(mapFirebaseError(err));
+    } finally {
+      setSigningIn(false);
+    }
+  }
+
+  return () => {
       if (studentIdPreview) URL.revokeObjectURL(studentIdPreview);
     };
   }, [studentIdPreview]);
@@ -221,6 +277,28 @@ export function SignupFlow() {
     }
   }
 
+  async function handleSignInSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSignInError(null);
+    if (!isValidEmailFormat(signInEmail)) {
+      setSignInError("Please enter a valid email address.");
+      return;
+    }
+    if (signInPassword.length < 6) {
+      setSignInError("Please enter your password.");
+      return;
+    }
+    setSigningIn(true);
+    try {
+      await signInStudentAccount(signInEmail, signInPassword);
+      router.push("/");
+    } catch (err) {
+      setSignInError(mapFirebaseError(err));
+    } finally {
+      setSigningIn(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#FFFBF7] lg:grid lg:grid-cols-12">
       {/* Left Brand & Safety Trust Panel */}
@@ -320,8 +398,8 @@ export function SignupFlow() {
         </header>
 
         <div className="mx-auto my-8 w-full max-w-lg">
-          {/* Progress Bar for Steps 1–3 */}
-          {step !== 4 && (
+          {/* Progress Bar for Steps 1–3 (only in Sign-Up mode) */}
+          {authMode === "signup" && step !== 4 && (
             <div
               style={{ animationDelay: "140ms" }}
               className="animate-header-in mb-6"
@@ -354,6 +432,102 @@ export function SignupFlow() {
             style={{ animationDelay: "280ms" }}
             className="animate-fade-up rounded-3xl border border-[#F1E4E6] bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md sm:p-8"
           >
+            {authMode === "signin" ? (
+              <form onSubmit={handleSignInSubmit} className="animate-step-in space-y-5">
+                <div>
+                  <h2 className="text-3xl leading-tight font-medium tracking-tight text-[#1C1520]">
+                    Welcome{" "}
+                    <span className="font-serif font-normal italic text-[#E84A5F]">
+                      back
+                    </span>
+                  </h2>
+                  <p className="mt-1.5 text-sm text-[#6E6273]">
+                    Sign in to continue discovering and chatting on OAUSTECH.
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="signin-email"
+                    className="block text-sm font-semibold text-[#1C1520]"
+                  >
+                    Email address
+                  </label>
+                  <input
+                    id="signin-email"
+                    type="email"
+                    autoComplete="email"
+                    value={signInEmail}
+                    onChange={(e) => {
+                      setSignInEmail(e.target.value);
+                      setSignInError(null);
+                    }}
+                    placeholder="you@example.com"
+                    className="w-full rounded-2xl border border-[#E5D8DB] bg-white px-4 py-3 text-sm text-[#1C1520] transition outline-none focus:border-[#E84A5F] focus:ring-2 focus:ring-[#E84A5F]/15"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="signin-password"
+                    className="block text-sm font-semibold text-[#1C1520]"
+                  >
+                    Password
+                  </label>
+                  <input
+                    id="signin-password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={signInPassword}
+                    onChange={(e) => {
+                      setSignInPassword(e.target.value);
+                      setSignInError(null);
+                    }}
+                    placeholder="Enter your password"
+                    className="w-full rounded-2xl border border-[#E5D8DB] bg-white px-4 py-3 text-sm text-[#1C1520] transition outline-none focus:border-[#E84A5F] focus:ring-2 focus:ring-[#E84A5F]/15"
+                  />
+                </div>
+
+                {signInError && (
+                  <div
+                    role="alert"
+                    className="animate-pop-in flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{signInError}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={signingIn}
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#D1364C] active:scale-[0.98] disabled:opacity-60"
+                >
+                  {signingIn ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Signing in...
+                    </>
+                  ) : (
+                    <>
+                      Sign In
+                      <ArrowRight className="h-4 w-4" />
+                    </>
+                  )}
+                </button>
+
+                <p className="text-center text-xs text-[#6E6273]">
+                  New to Mingle?{" "}
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode("signup")}
+                    className="font-semibold text-[#E84A5F] underline"
+                  >
+                    Create an account
+                  </button>
+                </p>
+              </form>
+            ) : (
             <div key={step} className="animate-step-in">
             {/* ================= STEP 1: CAMPUS & DOB ================= */}
             {step === 1 && (
@@ -380,7 +554,29 @@ export function SignupFlow() {
                   <div className="grid gap-2.5">
                     {CAMPUSES.map((campus) => {
                       const isSelected = campus.id === campusId;
-                      return (
+                      async function handleSignInSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSignInError(null);
+    if (!isValidEmailFormat(signInEmail)) {
+      setSignInError("Please enter a valid email address.");
+      return;
+    }
+    if (signInPassword.length < 6) {
+      setSignInError("Please enter your password.");
+      return;
+    }
+    setSigningIn(true);
+    try {
+      await signInStudentAccount(signInEmail, signInPassword);
+      router.push("/");
+    } catch (err) {
+      setSignInError(mapFirebaseError(err));
+    } finally {
+      setSigningIn(false);
+    }
+  }
+
+  return (
                         <button
                           key={campus.id}
                           type="button"
@@ -996,6 +1192,7 @@ export function SignupFlow() {
               </div>
             )}
             </div>
+            )}
           </div>
         </div>
 

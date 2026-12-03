@@ -125,7 +125,8 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated() &&
-        (request.auth.token.admin == true || request.auth.token.role == 'admin');
+        (('admin' in request.auth.token && request.auth.token.admin == true) ||
+         ('role' in request.auth.token && request.auth.token.role == 'admin'));
     }
 
     function hasRequiredFields(fields) {
@@ -231,7 +232,8 @@ service cloud.firestore {
     }
 
     function isValidUserUpdate(data, userId) {
-      let emailVerifiedByToken = request.auth.token.email_verified == true &&
+      let emailVerifiedByToken = 'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true &&
         resource.data.verification_method == 'school_email';
       let verificationAllowed =
         (data.verification_status == resource.data.verification_status &&
