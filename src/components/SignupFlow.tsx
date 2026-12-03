@@ -7,9 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
-  Building2,
   Calendar,
-  Check,
   CheckCircle2,
   Clock,
   Eye,
@@ -45,7 +43,7 @@ import { LegalModal } from "@/components/LegalModal";
 type Step = 1 | 2 | 3 | 4;
 
 const STEP_LABELS: Record<Exclude<Step, 4>, string> = {
-  1: "Campus & Age",
+  1: "Age Check",
   2: "Student Verification",
   3: "Safety & Terms",
 };
@@ -375,11 +373,8 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
           </div>
         </div>
 
-        <p
-          style={{ animationDelay: "420ms" }}
-          className="animate-fade-up relative z-10 text-xs text-[#9C8FA3]"
-        >
-          Built by students, for students · Launch campus: OAUSTECH
+        <p className="animate-fade-up relative z-10 text-xs text-[#9C8FA3]">
+          Built by students, for students
         </p>
       </aside>
 
@@ -442,7 +437,7 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
                     </span>
                   </h2>
                   <p className="mt-1.5 text-sm text-[#6E6273]">
-                    Sign in to continue discovering and chatting on OAUSTECH.
+                    Sign in to continue discovering and chatting with students.
                   </p>
                 </div>
 
@@ -534,98 +529,15 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
               <div className="space-y-6">
                 <div>
                   <h2 className="text-3xl leading-tight font-medium tracking-tight text-[#1C1520]">
-                    Join your{" "}
+                    Verify your{" "}
                     <span className="font-serif font-normal italic">
-                      campus
+                      age
                     </span>
                   </h2>
                   <p className="mt-1.5 text-sm text-[#6E6273]">
-                    Mingle launches one campus at a time so everyone you see is
-                    actually nearby.
+                    Mingle is strictly for verified university students aged 18
+                    and older.
                   </p>
-                </div>
-
-                {/* Campus Selection */}
-                <div className="space-y-2.5">
-                  <label className="flex items-center gap-1.5 text-sm font-semibold text-[#1C1520]">
-                    <Building2 className="h-4 w-4 text-[#E84A5F]" />
-                    Select your university
-                  </label>
-                  <div className="grid gap-2.5">
-                    {CAMPUSES.map((campus) => {
-                      const isSelected = campus.id === campusId;
-                      async function handleSignInSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSignInError(null);
-    if (!isValidEmailFormat(signInEmail)) {
-      setSignInError("Please enter a valid email address.");
-      return;
-    }
-    if (signInPassword.length < 6) {
-      setSignInError("Please enter your password.");
-      return;
-    }
-    setSigningIn(true);
-    try {
-      await signInStudentAccount(signInEmail, signInPassword);
-      router.push("/");
-    } catch (err) {
-      setSignInError(mapFirebaseError(err));
-    } finally {
-      setSigningIn(false);
-    }
-  }
-
-  return (
-                        <button
-                          key={campus.id}
-                          type="button"
-                          disabled={!campus.active}
-                          onClick={() => setCampusId(campus.id)}
-                          className={`flex w-full items-center justify-between rounded-2xl border p-3.5 text-left transition ${
-                            !campus.active
-                              ? "cursor-not-allowed border-[#F3ECEE] bg-[#FAF7F8] opacity-60"
-                              : isSelected
-                                ? "border-[#E84A5F] bg-[#FFF5F6] ring-2 ring-[#E84A5F]/15"
-                                : "border-[#EAE0E2] bg-white hover:border-[#D9C7CB]"
-                          }`}
-                        >
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-bold text-[#1C1520]">
-                                {campus.name}
-                              </span>
-                              <span className="rounded-md bg-[#F5EDF0] px-1.5 py-0.5 text-[11px] font-semibold text-[#5A4D61]">
-                                {campus.shortName}
-                              </span>
-                            </div>
-                            <p className="mt-0.5 text-xs text-[#6E6273]">
-                              {campus.city} ·{" "}
-                              {campus.active
-                                ? "Active launch campus"
-                                : "Expanding soon"}
-                            </p>
-                          </div>
-
-                          {campus.active ? (
-                            <div
-                              className={`flex h-5 w-5 items-center justify-center rounded-full border ${
-                                isSelected
-                                  ? "border-[#E84A5F] bg-[#E84A5F] text-white"
-                                  : "border-[#D6C7CA]"
-                              }`}
-                            >
-                              {isSelected && <Check className="h-3.5 w-3.5" />}
-                            </div>
-                          ) : (
-                            <span className="rounded-full bg-[#EFE7EA] px-2.5 py-0.5 text-[11px] font-medium text-[#7A6D80]">
-                              Coming soon
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
                 </div>
 
                 {/* Date of Birth (Strict 18+ Gate) */}
@@ -697,7 +609,7 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
                     className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-[#6E6273] transition hover:text-[#1C1520]"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
-                    Back to campus
+                    Back to age check
                   </button>
                   <h2 className="text-3xl leading-tight font-medium tracking-tight text-[#1C1520]">
                     Create your{" "}
@@ -706,8 +618,8 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
                     </span>
                   </h2>
                   <p className="mt-1 text-sm text-[#6E6273]">
-                    Verify with your email address, or upload your{" "}
-                    {selectedCampus?.shortName} Student ID for manual review.
+                    Verify with your email address, or upload your Student ID
+                    for manual review.
                   </p>
                 </div>
 
@@ -922,7 +834,7 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
                 <div className="rounded-2xl border border-[#EFE4E6] bg-[#FCF9FA] p-4 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold text-[#1C1520]">
-                      {selectedCampus?.name}
+                      Verified Student
                     </span>
                     <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 font-semibold text-[#15803D]">
                       {dobCheck.age} yrs · 18+
@@ -970,8 +882,7 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
                     className="mt-0.5 h-4 w-4 rounded border-[#D6C7CA] accent-[#E84A5F]"
                   />
                   <span className="text-xs leading-relaxed text-[#463B4C]">
-                    I confirm I am 18+ and a student at{" "}
-                    <strong>{selectedCampus?.shortName}</strong>, and I agree to
+                    I confirm I am 18+ and a university student, and I agree to
                     Mingle&apos;s{" "}
                     <button
                       type="button"
@@ -1068,9 +979,8 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
                       <p className="mt-2 text-sm leading-relaxed text-[#6E6273]">
                         {emailVerifiedNow ? (
                           <>
-                            Welcome to Mingle at{" "}
-                            <strong>{selectedCampus?.shortName}</strong>. Next
-                            up: build your campus profile.
+                            Welcome to Mingle. Next up: build your student
+                            profile.
                           </>
                         ) : (
                           <>
@@ -1149,9 +1059,7 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
                         </span>
                       </h2>
                       <p className="mt-2 text-sm leading-relaxed text-[#6E6273]">
-                        Thanks! Our campus team has received your{" "}
-                        <strong>{selectedCampus?.shortName}</strong> Student ID
-                        for{" "}
+                        Thanks! Our team has received your Student ID for{" "}
                         <strong className="text-[#1C1520]">
                           {signupResult.email}
                         </strong>

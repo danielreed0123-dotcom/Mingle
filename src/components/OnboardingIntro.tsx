@@ -78,13 +78,24 @@ const ORBIT_ITEMS = [
   },
 ];
 
+const COMMUNITY_CARD_GRADIENTS = [
+  "from-[#FECDD3] via-[#F472B6] to-[#A855F7]",
+  "from-[#FDE68A] via-[#FCA5A5] to-[#F9A8D4]",
+  "from-[#C4B5FD] via-[#FBCFE8] to-[#FDE68A]",
+] as const;
+
+const PROFILE_CARD_GRADIENTS = [
+  "from-[#1C1520] to-[#312638]",
+  "from-[#FDE68A] to-[#FCA5A5]",
+  "from-[#F9A8D4] to-[#C084FC]",
+] as const;
+
 export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
   const [authView, setAuthView] = useState<"onboarding" | "signup" | "signin">(
     "onboarding"
   );
   const [slideIndex, setSlideIndex] = useState(0);
-  const [photoOffset, setPhotoOffset] = useState(0);
-  const [isFlippingOut, setIsFlippingOut] = useState(false);
+  const [stackStep, setStackStep] = useState(0);
 
   // Swipe / drag state for cards & slides
   const [dragX, setDragX] = useState(0);
@@ -108,21 +119,12 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
       return;
     }
 
-    let timeoutId: ReturnType<typeof setTimeout> | null = null;
-
     const intervalId = setInterval(() => {
-      setIsFlippingOut(true);
-      timeoutId = setTimeout(() => {
-        setPhotoOffset((o) => (o + 1) % totalProfiles);
-        setIsFlippingOut(false);
-      }, 280);
-    }, 5000);
+      setStackStep((s) => s + 1);
+    }, 3000);
 
-    return () => {
-      clearInterval(intervalId);
-      if (timeoutId) clearTimeout(timeoutId);
-    };
-  }, [authView, slideIndex, isDragging, exitDirection, totalProfiles]);
+    return () => clearInterval(intervalId);
+  }, [authView, slideIndex, isDragging, exitDirection]);
 
   if (authView === "signup" || authView === "signin") {
     return (
@@ -133,10 +135,7 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
   }
 
   const isLast = slideIndex === 2;
-  const p0 = DEMO_OAUSTECH_PROFILES[photoOffset % totalProfiles];
-  const p1 = DEMO_OAUSTECH_PROFILES[(photoOffset + 1) % totalProfiles];
-  const p2 = DEMO_OAUSTECH_PROFILES[(photoOffset + 2) % totalProfiles];
-  const p4 = DEMO_OAUSTECH_PROFILES[(photoOffset + 4) % totalProfiles];
+  const p0 = DEMO_OAUSTECH_PROFILES[stackStep % totalProfiles];
 
   function goToAuth(mode: "signup" | "signin") {
     if (onComplete && mode === "signup") {
@@ -159,7 +158,7 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
           setDragY(0);
         }, 240);
       } else {
-        setPhotoOffset((o) => (o + 1) % totalProfiles);
+        setStackStep((s) => s + 1);
         setDragX(0);
         setDragY(0);
       }
@@ -176,8 +175,8 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
         setDragY(0);
       }, 240);
     } else {
-      // On first slide, rotate featured campus photos
-      setPhotoOffset((o) => (o + 1) % totalProfiles);
+      // On first slide, cycle the stacked card underneath to the front
+      setStackStep((s) => s + 1);
       setDragX(0);
       setDragY(0);
     }
@@ -213,8 +212,8 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
       triggerSwipe("right");
     } else {
       if (!hasMoved.current && slideIndex < 2) {
-        // Quick tap on card rotates/cycles the featured campus images
-        setPhotoOffset((o) => (o + 1) % totalProfiles);
+        // Quick tap flips the next card from underneath to the front
+        setStackStep((s) => s + 1);
       }
       setDragX(0);
       setDragY(0);
@@ -223,19 +222,17 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
 
   const cardTransform =
     exitDirection === "left"
-      ? "translate3d(-240px, 14px, 0) rotate(-16deg) scale(0.95)"
+      ? "perspective(1000px) translate3d(-240px, 14px, 0) rotate(-16deg) scale(0.95)"
       : exitDirection === "right"
-        ? "translate3d(240px, 14px, 0) rotate(16deg) scale(0.95)"
-        : isFlippingOut
-          ? "perspective(1000px) rotateY(90deg) scale(0.94)"
-          : `perspective(1000px) translate3d(${dragX}px, ${dragY}px, 0) rotate(${dragX * 0.08}deg)`;
+        ? "perspective(1000px) translate3d(240px, 14px, 0) rotate(16deg) scale(0.95)"
+        : `perspective(1000px) translate3d(${dragX}px, ${dragY}px, 0) rotate(${dragX * 0.08}deg)`;
 
-  const cardOpacity = exitDirection || isFlippingOut ? 0 : 1;
+  const cardOpacity = exitDirection ? 0 : 1;
 
   const cardTransition =
     isDragging && !exitDirection
       ? "none"
-      : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease-out";
+      : "transform 750ms cubic-bezier(0.22, 1, 0.36, 1), opacity 750ms cubic-bezier(0.22, 1, 0.36, 1)";
 
   return (
     <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#FFFBF7] px-5 py-6 sm:px-8 sm:py-10">
@@ -287,90 +284,102 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
               {/* Soft circular aura */}
               <div className="pointer-events-none absolute inset-2 rounded-full bg-gradient-to-b from-[#FFF0F2] to-transparent" />
 
-              {/* Tilted back cards that react to drag */}
-              <div
-                style={{
-                  transform: `translateX(${-28 - dragX * 0.05}px) rotate(${-12 - dragX * 0.03}deg)`,
-                  transition: isDragging
-                    ? "none"
-                    : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)",
-                }}
-                className="pointer-events-none absolute h-44 w-36 rounded-3xl bg-gradient-to-br from-[#FDE68A] via-[#FCA5A5] to-[#F9A8D4] opacity-80 shadow-md"
-              />
-              <div
-                style={{
-                  transform: `translateX(${28 - dragX * 0.05}px) rotate(${12 - dragX * 0.03}deg)`,
-                  transition: isDragging
-                    ? "none"
-                    : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)",
-                }}
-                className="pointer-events-none absolute h-44 w-36 rounded-3xl bg-gradient-to-br from-[#C4B5FD] via-[#FBCFE8] to-[#FDE68A] opacity-80 shadow-md"
-              />
+              {/* 3-Card Stack: cards underneath flip/rotate to the front every 3s */}
+              {[0, 1, 2].map((cardIdx) => {
+                const pos = (cardIdx - (stackStep % 3) + 3) % 3;
+                const isFront = pos === 0;
+                const isNext = pos === 1;
 
-              {/* Main swipable front card */}
-              <div
-                style={{
-                  transform: cardTransform,
-                  opacity: cardOpacity,
-                  transition: cardTransition,
-                }}
-                className="animate-pop-in relative flex h-48 w-40 flex-col justify-between overflow-hidden rounded-3xl border border-white/80 bg-gradient-to-br from-[#FECDD3] via-[#F472B6] to-[#A855F7] p-3.5 text-left text-white shadow-xl"
-              >
-                {/* Centered overlapping campus student circles */}
-                <div className="relative mx-auto mt-1 flex h-24 w-full items-center justify-center">
-                  <div className="absolute top-1 left-2 h-12 w-12 overflow-hidden rounded-full border-2 border-white shadow-md">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={p0.photos[0].url}
-                      alt=""
-                      draggable={false}
-                      className="h-full w-full object-cover object-[50%_20%]"
-                    />
-                  </div>
-                  <div className="absolute right-2 bottom-1 z-10 h-14 w-14 overflow-hidden rounded-full border-2 border-white shadow-md">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={p4.photos[0].url}
-                      alt=""
-                      draggable={false}
-                      className="h-full w-full object-cover object-[50%_20%]"
-                    />
-                  </div>
-                  <div className="absolute bottom-0.5 left-4 z-20 h-9 w-9 overflow-hidden rounded-full border-2 border-white shadow-md">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={p1.photos[0].url}
-                      alt=""
-                      draggable={false}
-                      className="h-full w-full object-cover object-[50%_20%]"
-                    />
-                  </div>
-                </div>
+                const transform = isFront
+                  ? cardTransform
+                  : isNext
+                    ? `perspective(1000px) translate3d(${28 - dragX * 0.05}px, 0, 0) rotate(${12 - dragX * 0.03}deg) scale(0.95)`
+                    : `perspective(1000px) translate3d(${-28 - dragX * 0.05}px, 0, 0) rotate(${-12 - dragX * 0.03}deg) scale(0.92)`;
 
-                <div className="flex items-end justify-between">
-                  <div>
-                    <p className="text-xs font-semibold leading-tight">
-                      OAUSTECH
-                    </p>
-                    <p className="text-[10px] text-white/80">Campus</p>
+                const opacity = isFront ? cardOpacity : isNext ? 0.85 : 0.78;
+                const zIndex = isFront ? 30 : isNext ? 20 : 10;
+
+                const c0 =
+                  DEMO_OAUSTECH_PROFILES[(cardIdx * 3) % totalProfiles];
+                const c1 =
+                  DEMO_OAUSTECH_PROFILES[(cardIdx * 3 + 1) % totalProfiles];
+                const c2 =
+                  DEMO_OAUSTECH_PROFILES[(cardIdx * 3 + 2) % totalProfiles];
+
+                return (
+                  <div
+                    key={cardIdx}
+                    style={{
+                      transform,
+                      opacity,
+                      zIndex,
+                      transition: cardTransition,
+                    }}
+                    className={`absolute flex h-48 w-40 flex-col justify-between overflow-hidden rounded-3xl border border-white/80 bg-gradient-to-br ${COMMUNITY_CARD_GRADIENTS[cardIdx]} p-3.5 text-left text-white shadow-xl`}
+                  >
+                    <div
+                      className={`flex h-full flex-col justify-between transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isFront ? "opacity-100" : "opacity-0"
+                      }`}
+                    >
+                      {/* Centered overlapping campus student circles */}
+                      <div className="relative mx-auto mt-1 flex h-24 w-full items-center justify-center">
+                        <div className="absolute top-1 left-2 h-12 w-12 overflow-hidden rounded-full border-2 border-white shadow-md">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={c0.photos[0].url}
+                            alt=""
+                            draggable={false}
+                            className="h-full w-full object-cover object-[50%_20%]"
+                          />
+                        </div>
+                        <div className="absolute right-2 bottom-1 z-10 h-14 w-14 overflow-hidden rounded-full border-2 border-white shadow-md">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={c2.photos[0].url}
+                            alt=""
+                            draggable={false}
+                            className="h-full w-full object-cover object-[50%_20%]"
+                          />
+                        </div>
+                        <div className="absolute bottom-0.5 left-4 z-20 h-9 w-9 overflow-hidden rounded-full border-2 border-white shadow-md">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={c1.photos[0].url}
+                            alt=""
+                            draggable={false}
+                            className="h-full w-full object-cover object-[50%_20%]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-end justify-between">
+                        <div>
+                          <p className="text-xs font-semibold leading-tight">
+                            Campus
+                          </p>
+                          <p className="text-[10px] text-white/80">Students</p>
+                        </div>
+                        <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-[9px] font-medium backdrop-blur-xs">
+                          Verified
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-[9px] font-medium backdrop-blur-xs">
-                    Verified
-                  </span>
-                </div>
-              </div>
+                );
+              })}
 
               {/* Floating micro badges */}
-              <div className="animate-pop-in pointer-events-none absolute top-6 right-5 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white shadow-md">
+              <div className="animate-pop-in pointer-events-none absolute top-6 right-5 z-40 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white shadow-md">
                 <ShieldCheck className="h-3.5 w-3.5" />
               </div>
-              <div className="animate-pop-in pointer-events-none absolute bottom-3 left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full bg-[#E84A5F] text-white shadow-md">
+              <div className="animate-pop-in pointer-events-none absolute bottom-3 left-1/2 z-40 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full bg-[#E84A5F] text-white shadow-md">
                 <Send className="h-3.5 w-3.5" />
               </div>
             </div>
           )}
 
-          {/* ================= SCREEN 2 ARTWORK: Swipable Stacked Profile Card ================= */}
+          {/* ================= SCREEN 2 ARTWORK: Swipable Stacked Profile Cards ================= */}
           {slideIndex === 1 && (
             <div
               onPointerDown={handlePointerDown}
@@ -381,62 +390,72 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
             >
               <div className="pointer-events-none absolute inset-2 rounded-full bg-gradient-to-b from-[#ECFDF5] to-transparent" />
 
-              {/* Tilted back cards */}
-              <div
-                style={{
-                  transform: `translateX(${-28 - dragX * 0.05}px) rotate(${-12 - dragX * 0.03}deg)`,
-                  transition: isDragging
-                    ? "none"
-                    : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)",
-                }}
-                className="pointer-events-none absolute h-44 w-36 rounded-3xl bg-gradient-to-br from-[#FDE68A] to-[#FCA5A5] opacity-85 shadow-md"
-              />
-              <div
-                style={{
-                  transform: `translateX(${28 - dragX * 0.05}px) rotate(${12 - dragX * 0.03}deg)`,
-                  transition: isDragging
-                    ? "none"
-                    : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)",
-                }}
-                className="pointer-events-none absolute h-44 w-36 rounded-3xl bg-gradient-to-br from-[#F9A8D4] to-[#C084FC] opacity-85 shadow-md"
-              />
+              {/* 3-Card Stack: cards underneath flip/rotate to the front every 3s */}
+              {[0, 1, 2].map((cardIdx) => {
+                const pos = (cardIdx - (stackStep % 3) + 3) % 3;
+                const isFront = pos === 0;
+                const isNext = pos === 1;
 
-              {/* Main swipable profile card */}
-              <div
-                style={{
-                  transform: cardTransform,
-                  opacity: cardOpacity,
-                  transition: cardTransition,
-                }}
-                className="animate-pop-in relative h-48 w-40 overflow-hidden rounded-3xl border border-white/90 bg-[#1C1520] shadow-xl"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={p2.photos[0].url}
-                  alt="OAUSTECH student"
-                  draggable={false}
-                  className="h-full w-full object-cover object-[50%_20%]"
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1C1520]/95 via-[#1C1520]/55 to-transparent p-3 text-left text-white">
-                  <div className="flex items-center gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                    <span className="text-[9px] text-white/80">Active</span>
+                const transform = isFront
+                  ? cardTransform
+                  : isNext
+                    ? `perspective(1000px) translate3d(${28 - dragX * 0.05}px, 0, 0) rotate(${12 - dragX * 0.03}deg) scale(0.95)`
+                    : `perspective(1000px) translate3d(${-28 - dragX * 0.05}px, 0, 0) rotate(${-12 - dragX * 0.03}deg) scale(0.92)`;
+
+                const opacity = isFront ? cardOpacity : isNext ? 0.85 : 0.78;
+                const zIndex = isFront ? 30 : isNext ? 20 : 10;
+
+                const student =
+                  DEMO_OAUSTECH_PROFILES[(cardIdx * 2 + 2) % totalProfiles];
+
+                return (
+                  <div
+                    key={cardIdx}
+                    style={{
+                      transform,
+                      opacity,
+                      zIndex,
+                      transition: cardTransition,
+                    }}
+                    className={`absolute h-48 w-40 overflow-hidden rounded-3xl border border-white/90 bg-gradient-to-br ${PROFILE_CARD_GRADIENTS[cardIdx]} shadow-xl`}
+                  >
+                    <div
+                      className={`relative h-full w-full transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isFront ? "opacity-100" : "opacity-0"
+                      }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={student.photos[0].url}
+                        alt="Campus student"
+                        draggable={false}
+                        className="h-full w-full object-cover object-[50%_20%]"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1C1520]/95 via-[#1C1520]/55 to-transparent p-3 text-left text-white">
+                        <div className="flex items-center gap-1">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                          <span className="text-[9px] text-white/80">
+                            Active
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs font-semibold">
+                          {student.display_name}, 21
+                        </p>
+                        <p className="flex items-center gap-1 text-[9px] text-white/75">
+                          <MapPin className="h-2.5 w-2.5" />
+                          On campus
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                  <p className="mt-0.5 text-xs font-semibold">
-                    {p2.display_name}, 21
-                  </p>
-                  <p className="flex items-center gap-1 text-[9px] text-white/75">
-                    <MapPin className="h-2.5 w-2.5" />
-                    Okitipupa, OAUSTECH
-                  </p>
-                </div>
-              </div>
+                );
+              })}
 
               {/* Floating micro badges */}
-              <div className="animate-pop-in pointer-events-none absolute top-6 right-5 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white shadow-md">
+              <div className="animate-pop-in pointer-events-none absolute top-6 right-5 z-40 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white shadow-md">
                 <BadgeCheck className="h-3.5 w-3.5" />
               </div>
-              <div className="animate-pop-in pointer-events-none absolute bottom-3 left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full bg-[#3B82F6] text-white shadow-md">
+              <div className="animate-pop-in pointer-events-none absolute bottom-3 left-1/2 z-40 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full bg-[#3B82F6] text-white shadow-md">
                 <MessageCircle className="h-3.5 w-3.5" />
               </div>
             </div>
@@ -488,7 +507,7 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
                           <img
                             src={
                               DEMO_OAUSTECH_PROFILES[
-                                (item.profileIdx + photoOffset) % totalProfiles
+                                (item.profileIdx + stackStep) % totalProfiles
                               ].photos[0].url
                             }
                             alt=""
@@ -531,8 +550,8 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
                 </span>
               </h1>
               <p className="mt-3 max-w-xs text-xs leading-relaxed text-[#6E6273] sm:text-sm">
-                Meet verified OAUSTECH students who share your vibe, interests,
-                and campus life. Real people, zero noise.
+                Meet verified students who share your vibe, interests, and
+                campus life. Real people, zero noise.
               </p>
             </>
           )}
@@ -563,8 +582,8 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
                 </span>
               </h1>
               <p className="mt-3 max-w-xs text-xs leading-relaxed text-[#6E6273] sm:text-sm">
-                Where OAUSTECH students come together for dating, new friends,
-                and genuine connections on campus.
+                Where students come together for dating, new friends, and
+                genuine connections on campus.
               </p>
             </>
           )}
