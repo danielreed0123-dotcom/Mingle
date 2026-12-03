@@ -7,7 +7,7 @@ import {
   LogOut,
   Menu,
   MessageCircleHeart,
-  ShieldAlert,
+  MessageSquarePlus,
   ShieldCheck,
   User,
   UserPlus,
@@ -18,7 +18,14 @@ import { signOutStudent, subscribeToAuthSession } from "@/lib/auth-service";
 import { checkHasUnreadMessages } from "@/lib/chat-service";
 
 interface AppNavbarProps {
-  activePage: "discover" | "matches" | "profile" | "ai" | "settings" | "admin";
+  activePage:
+    | "discover"
+    | "matches"
+    | "profile"
+    | "ai"
+    | "settings"
+    | "admin"
+    | "ask";
   rightAction?: ReactNode;
 }
 
@@ -94,17 +101,17 @@ export function AppNavbar({ activePage, rightAction }: AppNavbarProps) {
       showPulse: false,
     },
     {
+      key: "ask" as const,
+      href: "/ask",
+      label: "Campus Ask (NGL)",
+      icon: MessageSquarePlus,
+      showPulse: false,
+    },
+    {
       key: "settings" as const,
       href: "/settings",
       label: "Safety & Privacy",
       icon: ShieldCheck,
-      showPulse: false,
-    },
-    {
-      key: "admin" as const,
-      href: "/admin",
-      label: "Admin Panel",
-      icon: ShieldAlert,
       showPulse: false,
     },
   ];

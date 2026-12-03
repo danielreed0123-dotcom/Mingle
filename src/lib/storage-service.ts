@@ -2,7 +2,7 @@ import { auth } from "@/lib/firebase";
 
 export type StorageFolder = "profiles" | "verifications";
 
-export async function uploadFileToR2(
+export async function uploadImageFile(
   file: Blob,
   options: { folder: StorageFolder; fileId: string }
 ): Promise<string> {
@@ -31,9 +31,7 @@ export async function uploadFileToR2(
   };
 
   if (!response.ok || !payload.url) {
-    throw new Error(
-      payload.error || "Failed to upload file to Cloudflare R2."
-    );
+    throw new Error(payload.error || "Failed to upload image.");
   }
 
   return payload.url;

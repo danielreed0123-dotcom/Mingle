@@ -8,7 +8,7 @@ import {
 } from "firebase/firestore";
 import { setDemoSignedIn } from "@/lib/auth-service";
 import { auth, db, isFirebaseConfigured } from "@/lib/firebase";
-import { uploadFileToR2 } from "@/lib/storage-service";
+import { uploadImageFile } from "@/lib/storage-service";
 import { compressImageFile } from "@/lib/validation";
 import type {
   GenderPreference,
@@ -136,7 +136,7 @@ export async function saveStudentProfile(
 
     if (item.file) {
       const compressed = await compressImageFile(item.file, 1080, 0.78);
-      const downloadUrl = await uploadFileToR2(compressed, {
+      const downloadUrl = await uploadImageFile(compressed, {
         folder: "profiles",
         fileId: item.id,
       });

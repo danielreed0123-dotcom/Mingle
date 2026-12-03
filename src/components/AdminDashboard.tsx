@@ -1,16 +1,22 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Activity,
+  AlertCircle,
   BadgeCheck,
   Ban,
   Check,
   Clock,
+  Eye,
+  EyeOff,
   Flag,
   Heart,
   IdCard,
   Loader2,
+  Lock,
+  LogOut,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -18,7 +24,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { AppNavbar } from "@/components/AppNavbar";
+import { MingleLogo } from "@/components/MingleLogo";
 import {
   fetchAdminDashboardData,
   resolveReportItem,
@@ -34,6 +40,15 @@ import type { AccountStatus } from "@/types/mingle";
 type AdminTab = "verifications" | "reports" | "users";
 
 export function AdminDashboard() {
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [adminEmail, setAdminEmail] = useState("");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [loggingIn, setLoggingIn] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<AdminTab>("verifications");
   const [stats, setStats] = useState<AdminStats>({
@@ -57,6 +72,26 @@ export function AdminDashboard() {
 
   useEffect(() => {
     let mounted = true;
+    fetch("/api/admin/auth")
+      .then((res) => res.json())
+      .then((data: { authenticated?: boolean; email?: string | null }) => {
+        if (!mounted) return;
+        setAuthenticated(Boolean(data.authenticated));
+        setAdminEmail(data.email || "");
+      })
+      .finally(() => {
+        if (mounted) setAuthChecking(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    let mounted = true;
+    setLoading(true);
     fetchAdminDashboardData()
       .then((data) => {
         if (!mounted) return;
@@ -72,7 +107,7 @@ export function AdminDashboard() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [authenticated]);
 
   useEffect(() => {
     if (!toast) return;
@@ -171,9 +206,198 @@ export function AdminDashboard() {
   ).length;
   const openReportCount = reports.filter((r) => r.status === "open").length;
 
+  async function handleAdminLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setLoginError(null);
+    setLoggingIn(true);
+    try {
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: loginEmail,
+          password: loginPassword,
+        }),
+      });
+      const data = (await res.json()) as {
+        authenticated?: boolean;
+        email?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.authenticated) {
+        setLoginError(data.error || "Invalid admin credentials.");
+        return;
+      }
+      setAuthenticated(true);
+      setAdminEmail(data.email || loginEmail);
+      setLoginPassword("");
+    } catch {
+      setLoginError("Could not reach admin authentication service.");
+    } finally {
+      setLoggingIn(false);
+    }
+  }
+
+  async function handleAdminLogout() {
+    await fetch("/api/admin/auth", { method: "DELETE" });
+    setAuthenticated(false);
+    setAdminEmail("");
+  }
+
+  if (authChecking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#FFFBF7] text-sm text-[#6E6273]">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#E84A5F]" />
+        Checking admin session...
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <div className="flex min-h-screen flex-col justify-between bg-[#FFFBF7] px-4 py-8 sm:px-6">
+        <header className="mx-auto flex w-full max-w-md items-center justify-between">
+          <Link href="/" className="inline-flex items-center">
+            <MingleLogo size="md" />
+          </Link>
+          <span className="rounded-full bg-[#1C1520] px-3 py-1 text-[11px] font-medium text-white">
+            Admin Console
+          </span>
+        </header>
+
+        <main className="mx-auto my-8 w-full max-w-md">
+          <div className="animate-fade-up rounded-3xl border border-[#F1E4E6] bg-white p-7 shadow-xl shadow-[#1C1520]/5 sm:p-8">
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF0F2] text-[#E84A5F]">
+              <Lock className="h-5 w-5" />
+            </div>
+
+            <h1 className="text-3xl leading-tight font-medium tracking-tight text-[#1C1520]">
+              Admin{" "}
+              <span className="font-serif font-normal italic text-[#E84A5F]">
+                sign in
+              </span>
+            </h1>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#6E6273]">
+              Authorized OAUSTECH moderators only. Sign in to review ID
+              verifications, safety reports, and user accounts.
+            </p>
+
+            <form onSubmit={handleAdminLogin} className="mt-6 space-y-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="admin-email"
+                  className="block text-xs font-semibold text-[#1C1520]"
+                >
+                  Admin email
+                </label>
+                <input
+                  id="admin-email"
+                  type="email"
+                  required
+                  value={loginEmail}
+                  onChange={(e) => {
+                    setLoginEmail(e.target.value);
+                    setLoginError(null);
+                  }}
+                  placeholder="admin@mingle.ng"
+                  className="w-full rounded-full border border-[#E5D8DB] bg-white px-4 py-3 text-sm text-[#1C1520] outline-none transition focus:border-[#E84A5F]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="admin-password"
+                  className="block text-xs font-semibold text-[#1C1520]"
+                >
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="admin-password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={loginPassword}
+                    onChange={(e) => {
+                      setLoginPassword(e.target.value);
+                      setLoginError(null);
+                    }}
+                    placeholder="Enter admin password"
+                    className="w-full rounded-full border border-[#E5D8DB] bg-white px-4 py-3 pr-11 text-sm text-[#1C1520] outline-none transition focus:border-[#E84A5F]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-[#7D7082] hover:text-[#1C1520]"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {loginError && (
+                <div
+                  role="alert"
+                  className="animate-pop-in flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{loginError}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loggingIn}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D1364C] active:scale-[0.98] disabled:opacity-60"
+              >
+                {loggingIn && <Loader2 className="h-4 w-4 animate-spin" />}
+                Sign In to Admin Panel
+              </button>
+            </form>
+          </div>
+        </main>
+
+        <footer className="mx-auto w-full max-w-md text-center text-xs text-[#8A7D90]">
+          Mingle Moderation · Restricted Access
+        </footer>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#FFFBF7] pb-16">
-      <AppNavbar activePage="admin" />
+      <header className="animate-hero-in sticky top-0 z-30 border-b border-[#F2E6E8] bg-white/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Link href="/" className="inline-flex items-center">
+              <MingleLogo size="md" />
+            </Link>
+            <span className="hidden rounded-full bg-[#1C1520] px-3 py-1 text-[11px] font-medium text-white sm:inline-flex">
+              Admin Console
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {adminEmail && (
+              <span className="hidden text-xs text-[#6E6273] md:inline">
+                {adminEmail}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleAdminLogout}
+              className="btn-glass inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-[#E84A5F] transition active:scale-95"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {/* Header */}

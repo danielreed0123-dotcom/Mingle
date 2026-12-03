@@ -1,6 +1,8 @@
-import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
-import { getR2Client, getR2Config, isR2Configured } from "@/lib/r2";
+import {
+  isCloudinaryConfigured,
+  uploadImageToCloudinary,
+} from "@/lib/cloudinary";
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_FOLDERS = new Set(["profiles", "verifications"]);
@@ -38,11 +40,11 @@ function sanitizeSegment(value: string): string {
 
 export async function POST(request: Request) {
   try {
-    if (!isR2Configured) {
+    if (!isCloudinaryConfigured) {
       return NextResponse.json(
         {
           error:
-            "Cloudflare R2 storage is not configured. Add R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET_NAME to .env.local.",
+            "Cloudinary storage is not configured. Add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET to .env.local.",
         },
         { status: 503 }
       );
@@ -103,41 +105,23 @@ export async function POST(request: Request) {
     }
 
     const safeFileId = sanitizeSegment(rawFileId) || `${Date.now()}`;
-    const ext =
-      contentType === "image/png"
-        ? "png"
-        : contentType === "image/webp"
-          ? "webp"
-          : "jpg";
-    const key = `${folder}/${uid}/${safeFileId}.${ext}`;
-
     const buffer = Buffer.from(await file.arrayBuffer());
-    const { bucketName, publicUrl } = getR2Config();
-    const r2 = getR2Client();
 
-    await r2.send(
-      new PutObjectCommand({
-        Bucket: bucketName,
-        Key: key,
-        Body: buffer,
-        ContentType: contentType,
-        CacheControl:
-          folder === "profiles"
-            ? "public, max-age=31536000, immutable"
-            : "private, max-age=3600",
-      })
-    );
+    const result = await uploadImageToCloudinary({
+      buffer,
+      contentType,
+      folder: `mingle/${folder}/${uid}`,
+      publicId: safeFileId,
+    });
 
-    const url =
-      publicUrl && folder === "profiles"
-        ? `${publicUrl}/${key}`
-        : `/api/storage/file?key=${encodeURIComponent(key)}`;
-
-    return NextResponse.json({ key, url });
+    return NextResponse.json({
+      key: result.publicId,
+      url: result.secureUrl,
+    });
   } catch (error) {
-    console.error("R2 upload error:", error);
+    console.error("Cloudinary upload error:", error);
     return NextResponse.json(
-      { error: "Failed to upload file to Cloudflare R2." },
+      { error: "Failed to upload image to Cloudinary." },
       { status: 500 }
     );
   }

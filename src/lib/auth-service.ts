@@ -10,7 +10,7 @@ import {
 } from "firebase/auth";
 import { doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { auth, db, isFirebaseConfigured } from "@/lib/firebase";
-import { uploadFileToR2 } from "@/lib/storage-service";
+import { uploadImageFile } from "@/lib/storage-service";
 import { compressImageFile } from "@/lib/validation";
 import type { Campus, VerificationMethod } from "@/types/mingle";
 
@@ -90,12 +90,7 @@ export function subscribeToAuthSession(
 ): Unsubscribe {
   if (isFirebaseConfigured && auth) {
     return onAuthStateChanged(auth, (user) => {
-      if (user) {
-        onChange({ isSignedIn: true, email: user.email });
-      } else {
-        const demoEmail = getDemoSignedInEmail();
-        onChange({ isSignedIn: Boolean(demoEmail), email: demoEmail });
-      }
+      onChange({ isSignedIn: Boolean(user), email: user?.email ?? null });
     });
   }
 
@@ -175,7 +170,7 @@ export async function registerStudentAccount(
 
   if (payload.verificationMethod === "student_id" && payload.studentIdFile) {
     const compressed = await compressImageFile(payload.studentIdFile);
-    studentIdUrl = await uploadFileToR2(compressed, {
+    studentIdUrl = await uploadImageFile(compressed, {
       folder: "verifications",
       fileId: "student-id",
     });

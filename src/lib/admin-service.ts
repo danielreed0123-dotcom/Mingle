@@ -58,8 +58,7 @@ const DEMO_VERIFICATIONS: AdminVerificationItem[] = [
     user_id: "ver_1",
     email: "tunde.ade@gmail.com",
     campus_name: "OAUSTECH",
-    student_id_url:
-      "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80",
+    student_id_url: "/avatars/amaka-1.jpg",
     dob: "2004-06-14",
     status: "pending",
     submitted_at: new Date(Date.now() - 1000 * 60 * 40).toISOString(),
@@ -68,8 +67,7 @@ const DEMO_VERIFICATIONS: AdminVerificationItem[] = [
     user_id: "ver_2",
     email: "blessing.ojo@yahoo.com",
     campus_name: "OAUSTECH",
-    student_id_url:
-      "https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=800&q=80",
+    student_id_url: "/avatars/temi-1.jpg",
     dob: "2005-02-22",
     status: "pending",
     submitted_at: new Date(Date.now() - 1000 * 60 * 125).toISOString(),
