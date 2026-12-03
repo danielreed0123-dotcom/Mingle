@@ -483,7 +483,7 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
               <div className="animate-pop-in relative z-10 h-28 w-28 overflow-hidden rounded-full border-4 border-white shadow-xl">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={p0.photos[0].url}
+                  src="/avatars/amaka-1.jpg"
                   alt="Welcome to Mingle"
                   draggable={false}
                   className="h-full w-full object-cover object-[50%_20%]"
