@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -84,6 +84,7 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
   );
   const [slideIndex, setSlideIndex] = useState(0);
   const [photoOffset, setPhotoOffset] = useState(0);
+  const [isFlippingOut, setIsFlippingOut] = useState(false);
 
   // Swipe / drag state for cards & slides
   const [dragX, setDragX] = useState(0);
@@ -95,6 +96,34 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const hasMoved = useRef(false);
 
+  const totalProfiles = DEMO_OAUSTECH_PROFILES.length;
+
+  useEffect(() => {
+    if (
+      authView !== "onboarding" ||
+      (slideIndex !== 0 && slideIndex !== 1) ||
+      isDragging ||
+      exitDirection
+    ) {
+      return;
+    }
+
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    const intervalId = setInterval(() => {
+      setIsFlippingOut(true);
+      timeoutId = setTimeout(() => {
+        setPhotoOffset((o) => (o + 1) % totalProfiles);
+        setIsFlippingOut(false);
+      }, 280);
+    }, 5000);
+
+    return () => {
+      clearInterval(intervalId);
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [authView, slideIndex, isDragging, exitDirection, totalProfiles]);
+
   if (authView === "signup" || authView === "signin") {
     return (
       <div className="animate-step-in">
@@ -104,7 +133,6 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
   }
 
   const isLast = slideIndex === 2;
-  const totalProfiles = DEMO_OAUSTECH_PROFILES.length;
   const p0 = DEMO_OAUSTECH_PROFILES[photoOffset % totalProfiles];
   const p1 = DEMO_OAUSTECH_PROFILES[(photoOffset + 1) % totalProfiles];
   const p2 = DEMO_OAUSTECH_PROFILES[(photoOffset + 2) % totalProfiles];
@@ -198,12 +226,16 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
       ? "translate3d(-240px, 14px, 0) rotate(-16deg) scale(0.95)"
       : exitDirection === "right"
         ? "translate3d(240px, 14px, 0) rotate(16deg) scale(0.95)"
-        : `translate3d(${dragX}px, ${dragY}px, 0) rotate(${dragX * 0.08}deg)`;
+        : isFlippingOut
+          ? "perspective(1000px) rotateY(90deg) scale(0.94)"
+          : `perspective(1000px) translate3d(${dragX}px, ${dragY}px, 0) rotate(${dragX * 0.08}deg)`;
+
+  const cardOpacity = exitDirection || isFlippingOut ? 0 : 1;
 
   const cardTransition =
     isDragging && !exitDirection
       ? "none"
-      : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out";
+      : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease-out";
 
   return (
     <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#FFFBF7] px-5 py-6 sm:px-8 sm:py-10">
@@ -279,7 +311,7 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
               <div
                 style={{
                   transform: cardTransform,
-                  opacity: exitDirection ? 0 : 1,
+                  opacity: cardOpacity,
                   transition: cardTransition,
                 }}
                 className="animate-pop-in relative flex h-48 w-40 flex-col justify-between overflow-hidden rounded-3xl border border-white/80 bg-gradient-to-br from-[#FECDD3] via-[#F472B6] to-[#A855F7] p-3.5 text-left text-white shadow-xl"
@@ -373,7 +405,7 @@ export function OnboardingGate({ onComplete }: OnboardingGateProps = {}) {
               <div
                 style={{
                   transform: cardTransform,
-                  opacity: exitDirection ? 0 : 1,
+                  opacity: cardOpacity,
                   transition: cardTransition,
                 }}
                 className="animate-pop-in relative h-48 w-40 overflow-hidden rounded-3xl border border-white/90 bg-[#1C1520] shadow-xl"
