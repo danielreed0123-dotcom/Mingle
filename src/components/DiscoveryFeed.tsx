@@ -446,13 +446,13 @@ export function DiscoveryFeed() {
                 {!hasSwipedOnce && !exitDirection && (
                   <div
                     aria-hidden="true"
-                    className="animate-pop-in pointer-events-none absolute inset-0 z-20 flex items-center justify-center pb-14"
+                    className="animate-pop-in pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2.5 pb-14"
                   >
                     <svg
                       viewBox="0 0 140 150"
                       fill="none"
                       xmlns="http://www.w3.org/2000/svg"
-                      className="animate-swipe-hand h-32 w-32 drop-shadow-[0_6px_20px_rgba(0,0,0,0.45)]"
+                      className="animate-swipe-hand h-28 w-28 drop-shadow-[0_6px_20px_rgba(0,0,0,0.45)]"
                     >
                       <path
                         d="M96 34C78 24 56 24 38 35"
@@ -472,6 +472,9 @@ export function DiscoveryFeed() {
                         fill="rgba(255,255,255,0.84)"
                       />
                     </svg>
+                    <span className="rounded-full border border-white/25 bg-black/50 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-white shadow-lg backdrop-blur-md">
+                      Flip left to pass · Flip right to like
+                    </span>
                   </div>
                 )}
 
@@ -612,7 +615,7 @@ export function DiscoveryFeed() {
             </div>
 
             <p className="mt-4 text-center text-[11px] text-[#8A7D90]">
-              Swipe card left to pass, right to like · Tap photo edges to browse
+              Flip left to pass, flip right to like · Tap photo edges to browse
               photos
             </p>
           </div>
