@@ -3,6 +3,7 @@ import {
   onAuthStateChanged,
   reload,
   sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   type Unsubscribe,
@@ -36,6 +37,12 @@ export function mapFirebaseError(error: unknown): string {
     switch (code) {
       case "auth/email-already-in-use":
         return "An account with this email already exists. Try signing in instead.";
+      case "auth/invalid-credential":
+      case "auth/wrong-password":
+      case "auth/user-not-found":
+        return "Incorrect email or password. Double-check your details or tap Forgot password.";
+      case "auth/user-disabled":
+        return "This account has been disabled. Contact campus support.";
       case "auth/invalid-email":
         return "Please enter a valid email address.";
       case "auth/weak-password":
@@ -148,6 +155,16 @@ export async function signInStudentAccount(
   };
 }
 
+export async function sendStudentPasswordReset(email: string): Promise<void> {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!isFirebaseConfigured || !auth) {
+    throw new Error(
+      "Firebase is not configured. Add NEXT_PUBLIC_FIREBASE_* environment variables."
+    );
+  }
+  await sendPasswordResetEmail(auth, normalizedEmail);
+}
+
 export async function registerStudentAccount(
   payload: SignupPayload
 ): Promise<SignupResult> {
@@ -251,6 +268,8 @@ export async function checkEmailVerificationStatus(): Promise<{
   const verified = auth.currentUser.emailVerified;
 
   if (verified && db) {
+    // Force-refresh the ID token so request.auth.token.email_verified is true in Firestore rules
+    await auth.currentUser.getIdToken(true);
     await updateDoc(doc(db, "users", auth.currentUser.uid), {
       school_email_verified: true,
       verification_status: "verified",

@@ -28,6 +28,7 @@ import {
   mapFirebaseError,
   registerStudentAccount,
   resendVerificationEmail,
+  sendStudentPasswordReset,
   signInStudentAccount,
   type SignupResult,
 } from "@/lib/auth-service";
@@ -68,7 +69,10 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
   // Sign-In state
   const [signInEmail, setSignInEmail] = useState("");
   const [signInPassword, setSignInPassword] = useState("");
+  const [showSignInPassword, setShowSignInPassword] = useState(false);
   const [signInError, setSignInError] = useState<string | null>(null);
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
+  const [sendingReset, setSendingReset] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
 
   // Step 1 state
@@ -124,6 +128,7 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
     async function handleSignInSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSignInError(null);
+    setResetMessage(null);
     if (!isValidEmailFormat(signInEmail)) {
       setSignInError("Please enter a valid email address.");
       return;
@@ -143,6 +148,26 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
     }
   }
 
+  async function handleForgotPassword() {
+    setSignInError(null);
+    setResetMessage(null);
+    if (!isValidEmailFormat(signInEmail)) {
+      setSignInError("Enter your email address above first, then tap Forgot password.");
+      return;
+    }
+    setSendingReset(true);
+    try {
+      await sendStudentPasswordReset(signInEmail);
+      setResetMessage(
+        `Password reset link sent to ${signInEmail.trim().toLowerCase()}. Check your inbox or spam folder.`
+      );
+    } catch (err) {
+      setSignInError(mapFirebaseError(err));
+    } finally {
+      setSendingReset(false);
+    }
+  }
+
   return () => clearInterval(timer);
   }, [resendCooldown]);
 
@@ -150,6 +175,7 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
     async function handleSignInSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSignInError(null);
+    setResetMessage(null);
     if (!isValidEmailFormat(signInEmail)) {
       setSignInError("Please enter a valid email address.");
       return;
@@ -166,6 +192,26 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
       setSignInError(mapFirebaseError(err));
     } finally {
       setSigningIn(false);
+    }
+  }
+
+  async function handleForgotPassword() {
+    setSignInError(null);
+    setResetMessage(null);
+    if (!isValidEmailFormat(signInEmail)) {
+      setSignInError("Enter your email address above first, then tap Forgot password.");
+      return;
+    }
+    setSendingReset(true);
+    try {
+      await sendStudentPasswordReset(signInEmail);
+      setResetMessage(
+        `Password reset link sent to ${signInEmail.trim().toLowerCase()}. Check your inbox or spam folder.`
+      );
+    } catch (err) {
+      setSignInError(mapFirebaseError(err));
+    } finally {
+      setSendingReset(false);
     }
   }
 
@@ -292,6 +338,7 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
   async function handleSignInSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSignInError(null);
+    setResetMessage(null);
     if (!isValidEmailFormat(signInEmail)) {
       setSignInError("Please enter a valid email address.");
       return;
@@ -308,6 +355,26 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
       setSignInError(mapFirebaseError(err));
     } finally {
       setSigningIn(false);
+    }
+  }
+
+  async function handleForgotPassword() {
+    setSignInError(null);
+    setResetMessage(null);
+    if (!isValidEmailFormat(signInEmail)) {
+      setSignInError("Enter your email address above first, then tap Forgot password.");
+      return;
+    }
+    setSendingReset(true);
+    try {
+      await sendStudentPasswordReset(signInEmail);
+      setResetMessage(
+        `Password reset link sent to ${signInEmail.trim().toLowerCase()}. Check your inbox or spam folder.`
+      );
+    } catch (err) {
+      setSignInError(mapFirebaseError(err));
+    } finally {
+      setSendingReset(false);
     }
   }
 
@@ -486,25 +553,61 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
                 </div>
 
                 <div className="space-y-1.5">
-                  <label
-                    htmlFor="signin-password"
-                    className="block text-sm font-semibold text-[#1C1520]"
-                  >
-                    Password
-                  </label>
-                  <input
-                    id="signin-password"
-                    type="password"
-                    autoComplete="current-password"
-                    value={signInPassword}
-                    onChange={(e) => {
-                      setSignInPassword(e.target.value);
-                      setSignInError(null);
-                    }}
-                    placeholder="Enter your password"
-                    className="w-full rounded-2xl border border-[#E5D8DB] bg-white px-4 py-3 text-sm text-[#1C1520] transition outline-none focus:border-[#E84A5F] focus:ring-2 focus:ring-[#E84A5F]/15"
-                  />
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="signin-password"
+                      className="block text-sm font-semibold text-[#1C1520]"
+                    >
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      disabled={sendingReset}
+                      onClick={handleForgotPassword}
+                      className="text-xs font-semibold text-[#E84A5F] hover:underline disabled:opacity-60"
+                    >
+                      {sendingReset ? "Sending..." : "Forgot password?"}
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      id="signin-password"
+                      type={showSignInPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      value={signInPassword}
+                      onChange={(e) => {
+                        setSignInPassword(e.target.value);
+                        setSignInError(null);
+                      }}
+                      placeholder="Enter your password"
+                      className="w-full rounded-2xl border border-[#E5D8DB] bg-white px-4 py-3 pr-11 text-sm text-[#1C1520] transition outline-none focus:border-[#E84A5F] focus:ring-2 focus:ring-[#E84A5F]/15"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowSignInPassword((v) => !v)}
+                      aria-label={
+                        showSignInPassword ? "Hide password" : "Show password"
+                      }
+                      className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-[#7D7082] hover:text-[#1C1520]"
+                    >
+                      {showSignInPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
+
+                {resetMessage && (
+                  <div
+                    role="status"
+                    className="animate-pop-in flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800"
+                  >
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{resetMessage}</span>
+                  </div>
+                )}
 
                 {signInError && (
                   <div
