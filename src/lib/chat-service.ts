@@ -15,6 +15,10 @@ import {
 import { auth, db, isFirebaseConfigured } from "@/lib/firebase";
 import { DEMO_OAUSTECH_PROFILES } from "@/lib/demo-students";
 import { getLocalMatches, type MatchRecord } from "@/lib/discovery-service";
+import {
+  containsPhoneNumber,
+  PHONE_RESTRICTION_MESSAGE,
+} from "@/lib/validation";
 import type { MingleProfile } from "@/types/mingle";
 
 export interface ChatMessage {
@@ -212,6 +216,9 @@ export async function sendChatMessage(
   const trimmed = body.trim();
   if (!trimmed) {
     throw new Error("Message cannot be empty.");
+  }
+  if (containsPhoneNumber(trimmed)) {
+    throw new Error(PHONE_RESTRICTION_MESSAGE);
   }
 
   if (!isFirebaseConfigured || !auth?.currentUser || !db) {

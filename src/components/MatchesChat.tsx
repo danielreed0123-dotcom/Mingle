@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   ArrowLeft,
   BadgeCheck,
   Bell,
@@ -33,6 +34,10 @@ import {
   type MatchRecord,
 } from "@/lib/discovery-service";
 import { isProfileOnline } from "@/lib/presence";
+import {
+  containsPhoneNumber,
+  PHONE_RESTRICTION_MESSAGE,
+} from "@/lib/validation";
 
 function formatMsgTime(iso: string): string {
   try {
@@ -56,6 +61,7 @@ export function MatchesChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Safety / Unmatch / Notifications
@@ -159,11 +165,19 @@ export function MatchesChat() {
     );
   }
 
+  const hasPhoneInDraft = containsPhoneNumber(draft);
+
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
     if (!activeMatch || !draft.trim() || sending) return;
 
     const text = draft.trim();
+    if (containsPhoneNumber(text)) {
+      setSendError(PHONE_RESTRICTION_MESSAGE);
+      return;
+    }
+
+    setSendError(null);
     setDraft("");
     setSending(true);
     try {
@@ -174,6 +188,11 @@ export function MatchesChat() {
       );
       setMessages((prev) =>
         prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]
+      );
+    } catch (err) {
+      setDraft(text);
+      setSendError(
+        err instanceof Error ? err.message : "Could not send message."
       );
     } finally {
       setSending(false);
@@ -547,6 +566,14 @@ export function MatchesChat() {
                   </div>
 
                   {/* Message Composer */}
+                  {(hasPhoneInDraft || sendError) && (
+                    <div className="flex items-center gap-2 border-t border-red-100 bg-red-50 px-4 py-2 text-xs font-medium text-red-700 sm:px-5">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {hasPhoneInDraft ? PHONE_RESTRICTION_MESSAGE : sendError}
+                      </span>
+                    </div>
+                  )}
                   <form
                     onSubmit={handleSend}
                     className="flex items-center gap-2.5 border-t border-[#F4EAEC] bg-white p-3.5 sm:px-5"
@@ -554,13 +581,16 @@ export function MatchesChat() {
                     <input
                       type="text"
                       value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
+                      onChange={(e) => {
+                        setDraft(e.target.value);
+                        if (sendError) setSendError(null);
+                      }}
                       placeholder={`Message ${activeMatch.other_profile.display_name}...`}
                       className="flex-1 rounded-full border border-[#E5D8DB] bg-[#FCF9FA] px-5 py-3 text-sm text-[#1C1520] outline-none transition focus:border-[#E84A5F] focus:bg-white"
                     />
                     <button
                       type="submit"
-                      disabled={!draft.trim() || sending}
+                      disabled={!draft.trim() || sending || hasPhoneInDraft}
                       aria-label="Send message"
                       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E84A5F] text-white shadow-sm transition hover:bg-[#D1364C] active:scale-95 disabled:cursor-not-allowed disabled:opacity-45"
                     >

@@ -194,3 +194,16 @@ export async function compressImageFile(
     "This photo couldn't be compressed and is over 4 MB. Please choose a smaller JPG, PNG, or WebP image."
   );
 }
+
+export const PHONE_RESTRICTION_MESSAGE =
+  "Phone numbers aren't allowed in chat for your safety.";
+
+/**
+ * Detects phone numbers in chat messages (local, international, spaced, hyphenated,
+ * or with common 'o'/'O' zero-substitution inside digit sequences).
+ */
+export function containsPhoneNumber(text: string): boolean {
+  if (!text) return false;
+  const normalized = text.replace(/(?<=\d)[oO]|[oO](?=\d)/g, "0");
+  return /(?:\+?\d[\s\-._()]*){7,}/.test(normalized);
+}
