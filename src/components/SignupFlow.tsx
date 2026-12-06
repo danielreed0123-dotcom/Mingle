@@ -719,6 +719,17 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
                   Continue
                   <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </button>
+
+                <p className="text-center text-xs text-[#6E6273]">
+                  Already have an account?{" "}
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode("signin")}
+                    className="font-semibold text-[#E84A5F] underline"
+                  >
+                    Sign In
+                  </button>
+                </p>
               </div>
             )}
 
