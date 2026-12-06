@@ -4,7 +4,7 @@ import {
   uploadImageToCloudinary,
 } from "@/lib/cloudinary";
 
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB (under Vercel 4.5 MB limit)
 const ALLOWED_FOLDERS = new Set(["profiles", "verifications"]);
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",

@@ -99,13 +99,13 @@ export function validatePassword(password: string): {
  * (e.g. HEIC/HEIF on desktop browsers or memory-constrained mobile devices).
  */
 export async function compressImageFile(
-  file: File,
+  file: Blob,
   maxDimension = 1280,
   quality = 0.78
 ): Promise<Blob> {
   if (typeof window === "undefined") return file;
 
-  const MAX_RAW_FALLBACK_BYTES = 5 * 1024 * 1024;
+  const MAX_RAW_FALLBACK_BYTES = 4 * 1024 * 1024; // Keep under Vercel's 4.5 MB body limit
 
   const encodeCanvas = (
     source: CanvasImageSource,
@@ -180,12 +180,17 @@ export async function compressImageFile(
     // Fall through to raw file fallback
   }
 
-  // 3. If browser couldn't decode (e.g. HEIC or large camera photo), pass original if <= 5 MB
+  // 3. If browser couldn't decode (e.g. HEIC or large camera photo), materialize in-memory Blob if <= 4 MB
   if (file.size > 0 && file.size <= MAX_RAW_FALLBACK_BYTES) {
-    return file;
+    try {
+      const buffer = await file.arrayBuffer();
+      return new Blob([buffer], { type: file.type || "image/jpeg" });
+    } catch {
+      return file;
+    }
   }
 
   throw new Error(
-    "This photo couldn't be compressed and is over 5 MB. Please choose a smaller JPG, PNG, or WebP image."
+    "This photo couldn't be compressed and is over 4 MB. Please choose a smaller JPG, PNG, or WebP image."
   );
 }

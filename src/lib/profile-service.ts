@@ -28,7 +28,7 @@ export function notifyProfileChanged(): void {
 export interface LocalPhotoDraft {
   id: string;
   previewUrl: string;
-  file?: File;
+  file?: Blob;
   remoteUrl?: string;
 }
 

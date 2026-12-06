@@ -43,6 +43,7 @@ import {
   saveStudentProfile,
   type LocalPhotoDraft,
 } from "@/lib/profile-service";
+import { compressImageFile } from "@/lib/validation";
 import type {
   GenderPreference,
   MingleProfile,
@@ -208,7 +209,16 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
     setDragOffsetX(0);
   }
 
-  function handleAddPhotos(e: React.ChangeEvent<HTMLInputElement>) {
+  function blobToDataUrl(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("Could not read photo."));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function handleAddPhotos(e: React.ChangeEvent<HTMLInputElement>) {
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) return;
 
@@ -231,15 +241,27 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
         setPhotoError("Only image files (JPG, PNG, WebP, HEIC) are supported.");
         continue;
       }
-      if (file.size > 10 * 1024 * 1024) {
-        setPhotoError("Each photo must be under 10 MB.");
+      if (file.size > 15 * 1024 * 1024) {
+        setPhotoError("Each photo must be under 15 MB.");
         continue;
       }
-      nextDrafts.push({
-        id: `photo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        previewUrl: URL.createObjectURL(file),
-        file,
-      });
+      try {
+        // Compress & materialize immediately so mobile OS file handles never go stale
+        // and Live Card Preview never breaks.
+        const processed = await compressImageFile(file, 1080, 0.8);
+        const previewUrl = await blobToDataUrl(processed);
+        nextDrafts.push({
+          id: `photo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          previewUrl,
+          file: processed,
+        });
+      } catch (err) {
+        setPhotoError(
+          err instanceof Error
+            ? err.message
+            : "Could not read that photo. Please try another one."
+        );
+      }
     }
 
     if (nextDrafts.length > 0) {
@@ -251,7 +273,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
   function handleRemovePhoto(id: string) {
     setPhotos((prev) => {
       const target = prev.find((p) => p.id === id);
-      if (target && target.file) {
+      if (target && target.previewUrl.startsWith("blob:")) {
         URL.revokeObjectURL(target.previewUrl);
       }
       return prev.filter((p) => p.id !== id);
