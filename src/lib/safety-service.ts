@@ -1,10 +1,11 @@
-import { deleteUser } from "firebase/auth";
+import { deleteUser, onAuthStateChanged } from "firebase/auth";
 import {
   collection,
   deleteDoc,
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
@@ -98,19 +99,70 @@ export async function savePrivacySettings(
 export async function loadCampusDirectory(
   campusId: string
 ): Promise<MingleProfile[]> {
-  if (!isFirebaseConfigured || !auth?.currentUser || !db) {
+  if (!isFirebaseConfigured || !db) {
     return DEMO_OAUSTECH_PROFILES;
+  }
+  if (!auth?.currentUser) {
+    return [];
   }
 
   const uid = auth.currentUser.uid;
   const snap = await getDocs(
     query(collection(db, "profiles"), where("campus_id", "==", campusId))
   );
-  const real = snap.docs
+  return snap.docs
     .map((d) => d.data() as MingleProfile)
-    .filter((p) => p.user_id !== uid);
+    .filter((p) => p.user_id !== uid)
+    .sort((a, b) => a.display_name.localeCompare(b.display_name));
+}
 
-  return real.length > 0 ? real : DEMO_OAUSTECH_PROFILES;
+export function subscribeToCampusDirectory(
+  campusId: string,
+  onUpdate: (profiles: MingleProfile[]) => void
+): () => void {
+  if (!isFirebaseConfigured || !auth || !db) {
+    onUpdate(DEMO_OAUSTECH_PROFILES);
+    return () => {};
+  }
+
+  const firestore = db;
+  let unsubSnapshot: (() => void) | null = null;
+
+  const unsubAuth = onAuthStateChanged(auth, (user) => {
+    if (unsubSnapshot) {
+      unsubSnapshot();
+      unsubSnapshot = null;
+    }
+
+    if (!user) {
+      onUpdate([]);
+      return;
+    }
+
+    const q = query(
+      collection(firestore, "profiles"),
+      where("campus_id", "==", campusId)
+    );
+
+    unsubSnapshot = onSnapshot(
+      q,
+      (snap) => {
+        const real = snap.docs
+          .map((d) => d.data() as MingleProfile)
+          .filter((p) => p.user_id !== user.uid)
+          .sort((a, b) => a.display_name.localeCompare(b.display_name));
+        onUpdate(real);
+      },
+      () => {
+        // Keep current list on transient listener errors
+      }
+    );
+  });
+
+  return () => {
+    unsubAuth();
+    if (unsubSnapshot) unsubSnapshot();
+  };
 }
 
 export async function loadBlockedUsers(): Promise<MingleProfile[]> {

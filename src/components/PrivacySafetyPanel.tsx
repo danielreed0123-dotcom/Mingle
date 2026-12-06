@@ -20,9 +20,9 @@ import { CAMPUSES } from "@/lib/campuses";
 import {
   deleteAccountAndAllData,
   loadBlockedUsers,
-  loadCampusDirectory,
   loadPrivacySettings,
   savePrivacySettings,
+  subscribeToCampusDirectory,
   unblockUser,
   type PrivacySettings,
 } from "@/lib/safety-service";
@@ -50,23 +50,26 @@ export function PrivacySafetyPanel() {
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([
-      loadPrivacySettings(),
-      loadCampusDirectory(launchCampus.id),
-      loadBlockedUsers(),
-    ])
-      .then(([privacy, campusProfiles, blocked]) => {
+    Promise.all([loadPrivacySettings(), loadBlockedUsers()])
+      .then(([privacy, blocked]) => {
         if (!mounted) return;
         setSettings(privacy);
-        setDirectory(campusProfiles);
         setBlockedUsers(blocked);
       })
       .finally(() => {
         if (mounted) setLoading(false);
       });
 
+    const unsubscribeDirectory = subscribeToCampusDirectory(
+      launchCampus.id,
+      (campusProfiles) => {
+        if (mounted) setDirectory(campusProfiles);
+      }
+    );
+
     return () => {
       mounted = false;
+      unsubscribeDirectory();
     };
   }, [launchCampus.id]);
 
