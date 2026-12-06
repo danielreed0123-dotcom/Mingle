@@ -146,7 +146,7 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="animate-pop-in absolute right-0 z-50 mt-2.5 w-[min(92vw,360px)] overflow-hidden rounded-3xl border border-[#F1E4E6] bg-white/95 shadow-2xl backdrop-blur-xl">
+        <div className="animate-pop-in fixed inset-x-3 top-16 z-50 overflow-hidden rounded-3xl border border-[#F1E4E6] bg-white shadow-2xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2.5 sm:w-[360px]">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-[#F4EAEC] px-4 py-3">
             <h2 className="text-sm font-semibold text-[#1C1520]">
