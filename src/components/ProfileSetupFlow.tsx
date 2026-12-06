@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
@@ -1271,28 +1272,36 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
           className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-[#1C1520]/60 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
-          onClick={() => setShowDeleteModal(false)}
+          onClick={() => {
+            if (!deleting) setShowDeleteModal(false);
+          }}
         >
           <div
             className="animate-modal-in w-full max-w-md rounded-2xl border border-[#F1E4E6] bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+              <AlertTriangle className="h-5 w-5" />
+            </div>
             <h2 className="text-xl leading-tight font-medium tracking-tight text-[#1C1520]">
               Delete your{" "}
-              <span className="font-serif font-normal italic">profile?</span>
+              <span className="font-serif font-normal italic text-red-600">
+                profile?
+              </span>
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#6E6273]">
-              This removes your photos, bio, and interests from the{" "}
-              {launchCampus.shortName} discovery feed. You can recreate your
-              profile anytime.
-            </p>
+            <div className="mt-3 rounded-xl border border-red-200 bg-red-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-red-800">
+              <strong>Warning:</strong> This removes your photos, bio, and
+              interests from the {launchCampus.shortName} discovery feed. You
+              can recreate your profile anytime.
+            </div>
             <div className="mt-6 flex justify-end gap-2.5">
               <button
                 type="button"
+                disabled={deleting}
                 onClick={() => setShowDeleteModal(false)}
-                className="btn-glass rounded-full px-4 py-2.5 text-xs font-semibold text-[#5A4D61] transition"
+                className="btn-glass rounded-full px-4 py-2.5 text-xs font-semibold text-[#5A4D61] transition disabled:opacity-60"
               >
-                Cancel
+                No, keep it
               </button>
               <button
                 type="button"
@@ -1301,7 +1310,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
                 className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
               >
                 {deleting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                Yes, delete profile
+                Yes, delete it
               </button>
             </div>
           </div>
