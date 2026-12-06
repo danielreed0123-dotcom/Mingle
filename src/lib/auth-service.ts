@@ -112,6 +112,16 @@ export function subscribeToAuthSession(
 }
 
 export async function signOutStudent(): Promise<void> {
+  if (isFirebaseConfigured && auth?.currentUser && db) {
+    try {
+      await updateDoc(doc(db, "profiles", auth.currentUser.uid), {
+        is_online: false,
+        last_seen: serverTimestamp(),
+      });
+    } catch {
+      // Ignore if profile doc does not exist
+    }
+  }
   setDemoSignedIn(null);
   if (isFirebaseConfigured && auth) {
     await signOut(auth);

@@ -84,5 +84,7 @@ export interface MingleProfile {
     paused: boolean;
     hidden_user_ids: string[];
   };
+  is_online?: boolean;
+  last_seen?: unknown;
   updated_at?: unknown;
 }

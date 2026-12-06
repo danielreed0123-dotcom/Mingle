@@ -32,6 +32,7 @@ import {
   reportUserInDiscovery,
   type MatchRecord,
 } from "@/lib/discovery-service";
+import { isProfileOnline } from "@/lib/presence";
 
 function formatMsgTime(iso: string): string {
   try {
@@ -342,15 +343,26 @@ export function MatchesChat() {
                         selected ? "bg-[#FFF5F6]" : "hover:bg-[#FCF9FA]"
                       }`}
                     >
-                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-[#1C1520]">
-                        {person.photos[0] && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={person.photos[0].url}
-                            alt={person.display_name}
-                            className="h-full w-full object-cover"
-                          />
-                        )}
+                      <div className="relative h-12 w-12 shrink-0">
+                        <div className="h-12 w-12 overflow-hidden rounded-full bg-[#1C1520]">
+                          {person.photos[0] && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={person.photos[0].url}
+                              alt={person.display_name}
+                              className="h-full w-full object-cover"
+                            />
+                          )}
+                        </div>
+                        <span
+                          aria-label={isProfileOnline(person) ? "Online" : "Offline"}
+                          title={isProfileOnline(person) ? "Online" : "Offline"}
+                          className={`absolute right-0 bottom-0 h-3 w-3 rounded-full border-2 border-white ${
+                            isProfileOnline(person)
+                              ? "bg-emerald-500"
+                              : "bg-[#9CA3AF]"
+                          }`}
+                        />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
@@ -389,15 +401,29 @@ export function MatchesChat() {
                         <ArrowLeft className="h-4 w-4" />
                       </button>
 
-                      <div className="h-10 w-10 overflow-hidden rounded-full bg-[#1C1520]">
-                        {activeMatch.other_profile.photos[0] && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={activeMatch.other_profile.photos[0].url}
-                            alt={activeMatch.other_profile.display_name}
-                            className="h-full w-full object-cover"
-                          />
-                        )}
+                      <div className="relative h-10 w-10 shrink-0">
+                        <div className="h-10 w-10 overflow-hidden rounded-full bg-[#1C1520]">
+                          {activeMatch.other_profile.photos[0] && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={activeMatch.other_profile.photos[0].url}
+                              alt={activeMatch.other_profile.display_name}
+                              className="h-full w-full object-cover"
+                            />
+                          )}
+                        </div>
+                        <span
+                          aria-label={
+                            isProfileOnline(activeMatch.other_profile)
+                              ? "Online"
+                              : "Offline"
+                          }
+                          className={`absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-white ${
+                            isProfileOnline(activeMatch.other_profile)
+                              ? "bg-emerald-500"
+                              : "bg-[#9CA3AF]"
+                          }`}
+                        />
                       </div>
 
                       <div>
@@ -410,9 +436,23 @@ export function MatchesChat() {
                           </h2>
                           <BadgeCheck className="h-4 w-4 text-emerald-600" />
                         </div>
-                        <p className="text-[11px] text-[#6E6273]">
-                          {activeMatch.other_profile.department} ·{" "}
-                          {activeMatch.other_profile.level}
+                        <p className="flex items-center gap-1.5 text-[11px] text-[#6E6273]">
+                          <span
+                            className={
+                              isProfileOnline(activeMatch.other_profile)
+                                ? "font-medium text-emerald-600"
+                                : "text-[#8A7D90]"
+                            }
+                          >
+                            {isProfileOnline(activeMatch.other_profile)
+                              ? "Online"
+                              : "Offline"}
+                          </span>
+                          <span>·</span>
+                          <span>
+                            {activeMatch.other_profile.department} ·{" "}
+                            {activeMatch.other_profile.level}
+                          </span>
                         </p>
                       </div>
                     </div>

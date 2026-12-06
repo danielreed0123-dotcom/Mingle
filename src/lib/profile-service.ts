@@ -19,6 +19,12 @@ import type {
 
 const LOCAL_PROFILE_KEY = "mingle_demo_profile_v1";
 
+export function notifyProfileChanged(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("mingle-profile-changed"));
+  }
+}
+
 export interface LocalPhotoDraft {
   id: string;
   previewUrl: string;
@@ -106,12 +112,14 @@ export async function saveStudentProfile(
         paused: false,
         hidden_user_ids: [],
       },
+      is_online: true,
     };
 
     if (typeof window !== "undefined") {
       try {
         window.localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(profile));
         setDemoSignedIn(`${profile.display_name.toLowerCase().replace(/\s+/g, ".")}@oaustech.edu.ng`);
+        notifyProfileChanged();
       } catch {
         // Ignore storage quota errors in demo mode
       }
@@ -172,6 +180,8 @@ export async function saveStudentProfile(
     doc(db, "profiles", uid),
     {
       ...profile,
+      is_online: true,
+      last_seen: serverTimestamp(),
       updated_at: serverTimestamp(),
     },
     { merge: true }
@@ -186,6 +196,7 @@ export async function saveStudentProfile(
     status: "active",
   });
 
+  notifyProfileChanged();
   return { profile, demoMode: false };
 }
 
@@ -193,6 +204,7 @@ export async function deleteStudentProfile(): Promise<void> {
   if (!isFirebaseConfigured || !auth?.currentUser || !db) {
     if (typeof window !== "undefined") {
       window.localStorage.removeItem(LOCAL_PROFILE_KEY);
+      notifyProfileChanged();
     }
     return;
   }
@@ -202,4 +214,5 @@ export async function deleteStudentProfile(): Promise<void> {
   await updateDoc(doc(db, "users", uid), {
     status: "onboarding",
   });
+  notifyProfileChanged();
 }

@@ -37,6 +37,7 @@ import {
   type SwipeAction,
 } from "@/lib/discovery-service";
 import { INTENT_OPTIONS, LOOKING_FOR_GENDER_OPTIONS } from "@/lib/profile-options";
+import { isProfileOnline } from "@/lib/presence";
 import { loadCurrentProfile } from "@/lib/profile-service";
 import type { GenderPreference, MingleProfile } from "@/types/mingle";
 
@@ -300,11 +301,7 @@ export function DiscoveryFeed() {
   const needsProfileCompletion =
     !loading &&
     isSignedIn &&
-    (!myProfile ||
-      (myProfile.photos?.length ?? 0) === 0 ||
-      !myProfile.display_name?.trim() ||
-      !myProfile.department?.trim() ||
-      !myProfile.level?.trim());
+    (!myProfile || (myProfile.photos?.length ?? 0) === 0);
 
   const cardTransform = useMemo(() => {
     if (exitDirection === "right") {
@@ -576,6 +573,19 @@ export function DiscoveryFeed() {
 
                 {/* Bottom Profile Info Gradient */}
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1C1520]/95 via-[#1C1520]/65 to-transparent p-5 pt-24 text-white">
+                  <div className="mb-1.5 flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          isProfileOnline(activeCard)
+                            ? "bg-emerald-400"
+                            : "bg-[#9CA3AF]"
+                        }`}
+                      />
+                      {isProfileOnline(activeCard) ? "Online" : "Offline"}
+                    </span>
+                  </div>
+
                   <div className="flex items-center gap-2">
                     <h2 className="text-3xl leading-tight font-medium tracking-tight">
                       {activeCard.display_name},{" "}
@@ -946,23 +956,22 @@ export function DiscoveryFeed() {
               id="complete-profile-title"
               className="text-2xl leading-tight font-medium tracking-tight text-[#1C1520]"
             >
-              Update your{" "}
+              Add your{" "}
               <span className="font-serif font-normal italic text-[#E84A5F]">
-                profile
+                photo
               </span>
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-[#6E6273]">
-              Before you start matching, you must add your{" "}
-              <strong>photos</strong> and <strong>campus basics</strong>{" "}
-              (name, gender, department &amp; level). You can always edit them
-              later in Profile.
+              Before you start matching, you must add at least one{" "}
+              <strong>photo</strong> so students can see who you are. You can
+              always change it later in Profile.
             </p>
 
             <Link
               href="/profile/setup"
               className="group mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D1364C] active:scale-[0.98]"
             >
-              <span>Add Photos &amp; Basics</span>
+              <span>Add Photo Now</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
           </div>

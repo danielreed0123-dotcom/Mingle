@@ -21,6 +21,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Afrobeats", "Tech & Coding", "Movies", "Fashion"],
     photos: [{ id: "amaka_1", url: "/avatars/amaka-1.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_tiwa",
@@ -37,6 +38,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Music", "Cooking", "Fashion", "Travel"],
     photos: [{ id: "tiwa_1", url: "/avatars/amaka-2.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_kemi",
@@ -53,6 +55,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Afrobeats", "Podcasts", "Movies", "Fitness"],
     photos: [{ id: "kemi_1", url: "/avatars/amaka-3.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_temi",
@@ -69,6 +72,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Photography", "Music", "Faith", "Reading"],
     photos: [{ id: "temi_1", url: "/avatars/temi-1.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_simi",
@@ -85,6 +89,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Cooking", "Reading", "Movies", "Art & Design"],
     photos: [{ id: "simi_1", url: "/avatars/temi-2.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_zainab",
@@ -101,6 +106,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Music", "Podcasts", "Dance", "Cooking"],
     photos: [{ id: "zainab_1", url: "/avatars/zainab-1.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_faridah",
@@ -117,6 +123,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Fashion", "Travel", "Photography", "Afrobeats"],
     photos: [{ id: "faridah_1", url: "/avatars/zainab-2.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_ada",
@@ -133,6 +140,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Music", "Movies", "Faith", "Dance"],
     photos: [{ id: "ada_1", url: "/avatars/zainab-3.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_chidinma",
@@ -149,6 +157,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Anime", "Gaming", "Tech & Coding", "Art & Design"],
     photos: [{ id: "chidinma_1", url: "/avatars/chidinma-1.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_lola",
@@ -165,6 +174,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Movies", "Music", "Cooking", "Fashion"],
     photos: [{ id: "lola_1", url: "/avatars/chidinma-2.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
 
   // ================= MEN (8) =================
@@ -183,6 +193,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Football", "Afrobeats", "Fitness", "Movies"],
     photos: [{ id: "tobi_1", url: "/avatars/tobi-1.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_bola",
@@ -199,6 +210,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Tech & Coding", "Cooking", "Music", "Travel"],
     photos: [{ id: "bola_1", url: "/avatars/tobi-2.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_ayo",
@@ -215,6 +227,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Fashion", "Gaming", "Afrobeats", "Basketball"],
     photos: [{ id: "ayo_1", url: "/avatars/tobi-3.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_seun",
@@ -231,6 +244,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Art & Design", "Basketball", "Music", "Tech & Coding"],
     photos: [{ id: "seun_1", url: "/avatars/seun-1.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_kene",
@@ -247,6 +261,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Fashion", "Photography", "Fitness", "Movies"],
     photos: [{ id: "kene_1", url: "/avatars/seun-2.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_dami",
@@ -263,6 +278,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Football", "Afrobeats", "Gaming", "Fitness"],
     photos: [{ id: "dami_1", url: "/avatars/seun-3.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_david",
@@ -279,6 +295,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Fitness", "Travel", "Faith", "Podcasts"],
     photos: [{ id: "david_1", url: "/avatars/david-1.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
   {
     user_id: "oaustech_femi",
@@ -295,6 +312,7 @@ export const DEMO_OAUSTECH_PROFILES: MingleProfile[] = [
     interests: ["Music", "Art & Design", "Podcasts", "Travel"],
     photos: [{ id: "femi_1", url: "/avatars/david-2.jpg", isPrimary: true }],
     privacy_settings: { paused: false, hidden_user_ids: [] },
+    is_online: true,
   },
 ];
 
