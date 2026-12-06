@@ -15,7 +15,6 @@ import {
   Heart,
   Loader2,
   Plus,
-  ShieldCheck,
   Star,
   Trash2,
   User,
@@ -73,6 +72,9 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
   const [photos, setPhotos] = useState<LocalPhotoDraft[]>([]);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [avatarSaving, setAvatarSaving] = useState(false);
+  const [avatarSavedMessage, setAvatarSavedMessage] = useState<string | null>(null);
 
   // Step 2: Campus Basics
   const [displayName, setDisplayName] = useState("");
@@ -218,6 +220,107 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
     });
   }
 
+  async function materializePhotoDraft(file: File): Promise<LocalPhotoDraft> {
+    const isImageByMime = file.type.startsWith("image/");
+    const isImageByExt = /\.(jpe?g|png|webp|heic|heif|avif|gif)$/i.test(
+      file.name
+    );
+    if (!isImageByMime && !(file.type === "" && isImageByExt)) {
+      throw new Error("Only image files (JPG, PNG, WebP, HEIC) are supported.");
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      throw new Error("Each photo must be under 15 MB.");
+    }
+
+    // Compress & materialize immediately so mobile OS file handles never go stale
+    // and Live Card Preview never breaks.
+    const processed = await compressImageFile(file, 1080, 0.8);
+    const previewUrl = await blobToDataUrl(processed);
+    return {
+      id: `photo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      previewUrl,
+      file: processed,
+    };
+  }
+
+  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setPhotoError(null);
+    setAvatarSavedMessage(null);
+
+    try {
+      const nextAvatar = await materializePhotoDraft(file);
+      const previousFirst = photos[0];
+      if (previousFirst && previousFirst.previewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(previousFirst.previewUrl);
+      }
+
+      const nextPhotos =
+        photos.length > 0 ? [nextAvatar, ...photos.slice(1)] : [nextAvatar];
+      setPhotos(nextPhotos);
+      setPreviewPhotoIndex(0);
+
+      const canPersistImmediately =
+        hasExistingProfile &&
+        nextPhotos.length >= MIN_PHOTOS &&
+        displayName.trim().length >= 2 &&
+        Boolean(gender) &&
+        Boolean(resolvedDepartment) &&
+        Boolean(level) &&
+        bio.trim().length >= 10 &&
+        interests.length >= MIN_INTERESTS;
+
+      if (canPersistImmediately) {
+        setAvatarSaving(true);
+        try {
+          const { profile } = await saveStudentProfile({
+            display_name: displayName,
+            age: Number(age),
+            gender,
+            looking_for_gender: lookingForGender || "everyone",
+            campus_id: launchCampus.id,
+            campus_name: launchCampus.name,
+            department: resolvedDepartment,
+            level,
+            bio,
+            intent,
+            interests,
+            photos: nextPhotos,
+          });
+          setSavedProfile(profile);
+          setPhotos(
+            (profile.photos || []).map((p) => ({
+              id: p.id,
+              previewUrl: p.url,
+              remoteUrl: p.url,
+            }))
+          );
+          setAvatarSavedMessage("Avatar updated");
+        } catch (err) {
+          setPhotoError(
+            err instanceof Error
+              ? err.message
+              : "Could not save avatar. Please try again."
+          );
+        } finally {
+          setAvatarSaving(false);
+        }
+      } else {
+        setAvatarSavedMessage("Avatar selected");
+      }
+    } catch (err) {
+      setPhotoError(
+        err instanceof Error
+          ? err.message
+          : "Could not read that photo. Please try another one."
+      );
+    } finally {
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
+    }
+  }
+
   async function handleAddPhotos(e: React.ChangeEvent<HTMLInputElement>) {
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) return;
@@ -233,28 +336,9 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
     const nextDrafts: LocalPhotoDraft[] = [];
 
     for (const file of incoming) {
-      const isImageByMime = file.type.startsWith("image/");
-      const isImageByExt = /\.(jpe?g|png|webp|heic|heif|avif|gif)$/i.test(
-        file.name
-      );
-      if (!isImageByMime && !(file.type === "" && isImageByExt)) {
-        setPhotoError("Only image files (JPG, PNG, WebP, HEIC) are supported.");
-        continue;
-      }
-      if (file.size > 15 * 1024 * 1024) {
-        setPhotoError("Each photo must be under 15 MB.");
-        continue;
-      }
       try {
-        // Compress & materialize immediately so mobile OS file handles never go stale
-        // and Live Card Preview never breaks.
-        const processed = await compressImageFile(file, 1080, 0.8);
-        const previewUrl = await blobToDataUrl(processed);
-        nextDrafts.push({
-          id: `photo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-          previewUrl,
-          file: processed,
-        });
+        const draft = await materializePhotoDraft(file);
+        nextDrafts.push(draft);
       } catch (err) {
         setPhotoError(
           err instanceof Error
@@ -435,44 +519,87 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
       <AppNavbar
         activePage="profile"
         rightAction={
-          <div className="flex items-center gap-2">
-            <Link
-              href="/settings"
-              className="btn-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#1C1520] transition"
+          hasExistingProfile ? (
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(true)}
+              className="btn-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#7D6E82] transition hover:text-red-700"
             >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#15803D]" />
-              <span className="hidden sm:inline">Safety &amp; Privacy</span>
-            </Link>
-            {hasExistingProfile && (
-              <button
-                type="button"
-                onClick={() => setShowDeleteModal(true)}
-                className="btn-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#7D6E82] transition hover:text-red-700"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Delete profile</span>
-              </button>
-            )}
-          </div>
+              <Trash2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Delete profile</span>
+            </button>
+          ) : undefined
         }
       />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 lg:py-10">
         {/* Page Hero Header */}
-        <div className="animate-hero-in mb-8 max-w-2xl">
-          <p className="text-xs font-semibold tracking-wider text-[#E84A5F] uppercase">
-            {isEditMode ? "Profile settings" : "Onboarding · Profile"}
-          </p>
-          <h1 className="mt-1.5 text-3xl leading-tight font-medium tracking-tight text-[#1C1520] sm:text-4xl">
-            {isEditMode ? "Update your " : "Build your "}
-            <span className="font-serif font-normal italic text-[#E84A5F]">
-              profile
-            </span>
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[#6E6273]">
-            Show who you really are on {launchCampus.shortName}. Real photos and
-            a few interests make it effortless to start a conversation.
-          </p>
+        <div className="animate-hero-in mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4 sm:gap-5">
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarChange}
+              className="sr-only"
+            />
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={avatarSaving || loadingInitial}
+              aria-label="Edit avatar profile picture"
+              title="Edit avatar profile picture"
+              className="group relative h-20 w-20 shrink-0 rounded-full border-2 border-[#F1E4E6] bg-white p-0.5 shadow-sm transition hover:border-[#E84A5F] focus:outline-none focus:ring-2 focus:ring-[#E84A5F]/30 disabled:opacity-70 sm:h-24 sm:w-24"
+            >
+              <div className="relative h-full w-full overflow-hidden rounded-full bg-[#FAF5F6]">
+                {photos[0]?.previewUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={photos[0].previewUrl}
+                    alt={displayName || "Profile avatar"}
+                    className="h-full w-full object-cover object-[50%_20%] transition duration-200 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-[#B9AABF]">
+                    <User className="h-8 w-8 sm:h-9 sm:w-9" />
+                  </div>
+                )}
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/20" />
+              </div>
+
+              <span className="absolute -right-0.5 -bottom-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#E84A5F] text-white shadow-sm transition group-hover:scale-105 sm:h-8 sm:w-8">
+                {avatarSaving ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Camera className="h-3.5 w-3.5" />
+                )}
+              </span>
+            </button>
+
+            <div className="max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-xs font-semibold tracking-wider text-[#E84A5F] uppercase">
+                  {isEditMode ? "Profile settings" : "Onboarding · Profile"}
+                </p>
+                {avatarSavedMessage && !avatarSaving && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                    <Check className="h-3 w-3" />
+                    {avatarSavedMessage}
+                  </span>
+                )}
+              </div>
+              <h1 className="mt-1 text-3xl leading-tight font-medium tracking-tight text-[#1C1520] sm:text-4xl">
+                {isEditMode ? "Update your " : "Build your "}
+                <span className="font-serif font-normal italic text-[#E84A5F]">
+                  profile
+                </span>
+              </h1>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#6E6273]">
+                Show who you really are on {launchCampus.shortName}. Tap your
+                avatar to update your profile picture anytime.
+              </p>
+            </div>
+          </div>
         </div>
 
         {loadingInitial ? (

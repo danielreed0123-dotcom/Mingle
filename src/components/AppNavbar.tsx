@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { MingleLogo } from "@/components/MingleLogo";
+import { NotificationBell } from "@/components/NotificationBell";
 import { signOutStudent, subscribeToAuthSession } from "@/lib/auth-service";
 import { checkHasUnreadMessages } from "@/lib/chat-service";
 
@@ -125,6 +126,7 @@ export function AppNavbar({ activePage, rightAction }: AppNavbarProps) {
 
         <div className="flex items-center gap-2.5">
           {rightAction}
+          <NotificationBell />
 
           <div ref={menuContainerRef} className="relative">
             <button
