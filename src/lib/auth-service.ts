@@ -125,13 +125,9 @@ export async function signInStudentAccount(
   const normalizedEmail = email.trim().toLowerCase();
 
   if (!isFirebaseConfigured || !auth) {
-    await new Promise((r) => setTimeout(r, 500));
-    setDemoSignedIn(normalizedEmail);
-    return {
-      uid: `demo_${Date.now()}`,
-      email: normalizedEmail,
-      demoMode: true,
-    };
+    throw new Error(
+      "Firebase is not configured. Add NEXT_PUBLIC_FIREBASE_* environment variables."
+    );
   }
 
   const cred = await signInWithEmailAndPassword(auth, normalizedEmail, password);
@@ -147,16 +143,10 @@ export async function registerStudentAccount(
 ): Promise<SignupResult> {
   const normalizedEmail = payload.email.trim().toLowerCase();
 
-  // Graceful preview mode when Firebase .env.local keys are not yet configured
   if (!isFirebaseConfigured || !auth || !db) {
-    await new Promise((r) => setTimeout(r, 700));
-    setDemoSignedIn(normalizedEmail);
-    return {
-      uid: `demo_${Date.now()}`,
-      email: normalizedEmail,
-      verificationMethod: payload.verificationMethod,
-      demoMode: true,
-    };
+    throw new Error(
+      "Firebase is not configured. Add NEXT_PUBLIC_FIREBASE_* environment variables."
+    );
   }
 
   const credential = await createUserWithEmailAndPassword(
@@ -166,61 +156,73 @@ export async function registerStudentAccount(
   );
   const firebaseUser = credential.user;
 
-  let studentIdUrl: string | null = null;
+  try {
+    let studentIdUrl: string | null = null;
 
-  if (payload.verificationMethod === "student_id" && payload.studentIdFile) {
-    const compressed = await compressImageFile(payload.studentIdFile);
-    studentIdUrl = await uploadImageFile(compressed, {
-      folder: "verifications",
-      fileId: "student-id",
-    });
-  } else if (payload.verificationMethod === "school_email") {
-    await sendEmailVerification(firebaseUser);
-  }
+    if (payload.verificationMethod === "student_id" && payload.studentIdFile) {
+      const compressed = await compressImageFile(payload.studentIdFile);
+      studentIdUrl = await uploadImageFile(compressed, {
+        folder: "verifications",
+        fileId: "student-id",
+      });
+    }
 
-  const verificationStatus =
-    payload.verificationMethod === "school_email"
-      ? "pending_email"
-      : "pending_admin_review";
+    const verificationStatus =
+      payload.verificationMethod === "school_email"
+        ? "pending_email"
+        : "pending_admin_review";
 
-  await setDoc(doc(db, "users", firebaseUser.uid), {
-    id: firebaseUser.uid,
-    email: normalizedEmail,
-    school_email_verified: false,
-    verification_method: payload.verificationMethod,
-    verification_status: verificationStatus,
-    student_id_url: studentIdUrl,
-    dob: payload.dob,
-    campus_id: payload.campus.id,
-    campus_name: payload.campus.name,
-    status: "onboarding",
-    terms_accepted: true,
-    privacy_accepted: true,
-    terms_accepted_at: serverTimestamp(),
-    privacy_accepted_at: serverTimestamp(),
-    created_at: serverTimestamp(),
-  });
-
-  if (payload.verificationMethod === "student_id" && studentIdUrl) {
-    await setDoc(doc(db, "verification_queue", firebaseUser.uid), {
-      user_id: firebaseUser.uid,
+    await setDoc(doc(db, "users", firebaseUser.uid), {
+      id: firebaseUser.uid,
       email: normalizedEmail,
-      campus_id: payload.campus.id,
-      campus_name: payload.campus.name,
+      school_email_verified: false,
+      verification_method: payload.verificationMethod,
+      verification_status: verificationStatus,
       student_id_url: studentIdUrl,
       dob: payload.dob,
-      status: "pending",
-      submitted_at: serverTimestamp(),
-      reviewed_by: null,
+      campus_id: payload.campus.id,
+      campus_name: payload.campus.name,
+      status: "onboarding",
+      terms_accepted: true,
+      privacy_accepted: true,
+      terms_accepted_at: serverTimestamp(),
+      privacy_accepted_at: serverTimestamp(),
+      created_at: serverTimestamp(),
     });
-  }
 
-  return {
-    uid: firebaseUser.uid,
-    email: normalizedEmail,
-    verificationMethod: payload.verificationMethod,
-    demoMode: false,
-  };
+    if (payload.verificationMethod === "student_id" && studentIdUrl) {
+      await setDoc(doc(db, "verification_queue", firebaseUser.uid), {
+        user_id: firebaseUser.uid,
+        email: normalizedEmail,
+        campus_id: payload.campus.id,
+        campus_name: payload.campus.name,
+        student_id_url: studentIdUrl,
+        dob: payload.dob,
+        status: "pending",
+        submitted_at: serverTimestamp(),
+        reviewed_by: null,
+      });
+    }
+
+    if (payload.verificationMethod === "school_email") {
+      await sendEmailVerification(firebaseUser);
+    }
+
+    return {
+      uid: firebaseUser.uid,
+      email: normalizedEmail,
+      verificationMethod: payload.verificationMethod,
+      demoMode: false,
+    };
+  } catch (err) {
+    // Roll back the Auth user if upload or Firestore write fails so they aren't stuck with email-already-in-use
+    try {
+      await firebaseUser.delete();
+    } catch {
+      // Ignore rollback failure
+    }
+    throw err;
+  }
 }
 
 export async function resendVerificationEmail(): Promise<void> {
