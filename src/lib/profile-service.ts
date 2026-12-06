@@ -180,12 +180,19 @@ export async function saveStudentProfile(
     doc(db, "profiles", uid),
     {
       ...profile,
-      is_online: true,
-      last_seen: serverTimestamp(),
       updated_at: serverTimestamp(),
     },
     { merge: true }
   );
+
+  try {
+    await updateDoc(doc(db, "profiles", uid), {
+      is_online: true,
+      last_seen: serverTimestamp(),
+    });
+  } catch {
+    // Presence fields require updated firestore.rules; keep profile save non-blocking
+  }
 
   await updateDoc(doc(db, "users", uid), {
     display_name: profile.display_name,

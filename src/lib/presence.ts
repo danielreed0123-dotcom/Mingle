@@ -56,7 +56,9 @@ export async function updateMyPresence(online: boolean): Promise<void> {
  */
 export function useMyDockPresence() {
   const [isSignedIn, setIsSignedIn] = useState(false);
-  const [browserOnline, setBrowserOnline] = useState(true);
+  const [browserOnline, setBrowserOnline] = useState(() =>
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState<string | null>(null);
 
@@ -89,10 +91,6 @@ export function useMyDockPresence() {
         setDisplayName(null);
       }
     });
-
-    if (typeof navigator !== "undefined") {
-      setBrowserOnline(navigator.onLine);
-    }
 
     const handleOnline = () => {
       setBrowserOnline(true);
