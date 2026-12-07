@@ -157,31 +157,58 @@ export async function saveStudentProfile(
     }
   }
 
-  const profile: MingleProfile = {
+  const cleanDisplayName = input.display_name.trim().slice(0, 60);
+  const cleanGender = input.gender.trim().slice(0, 40);
+  const cleanDepartment = input.department.trim().slice(0, 100);
+  const cleanLevel = input.level.trim().slice(0, 40);
+  const cleanBio = input.bio.trim().slice(0, 1000);
+  const cleanInterests = input.interests.slice(0, 20);
+  const cleanPhotos = uploadedPhotos.slice(0, 10);
+
+  let privacySettings = {
+    paused: false,
+    hidden_user_ids: [] as string[],
+  };
+  try {
+    const existingSnap = await getDoc(doc(db, "profiles", uid));
+    if (existingSnap.exists()) {
+      const existingData = existingSnap.data() as MingleProfile;
+      if (existingData.privacy_settings) {
+        privacySettings = {
+          paused: Boolean(existingData.privacy_settings.paused),
+          hidden_user_ids: Array.isArray(
+            existingData.privacy_settings.hidden_user_ids
+          )
+            ? existingData.privacy_settings.hidden_user_ids.slice(0, 500)
+            : [],
+        };
+      }
+    }
+  } catch {
+    // Use default privacy settings if unreadable
+  }
+
+  const firestoreProfile = {
     user_id: uid,
-    display_name: input.display_name.trim(),
+    display_name: cleanDisplayName,
     age: input.age,
-    gender: input.gender,
+    gender: cleanGender,
     looking_for_gender: input.looking_for_gender,
     campus_id: input.campus_id,
     campus_name: input.campus_name,
-    faculty: input.faculty.trim(),
-    department: input.department.trim(),
-    level: input.level,
-    bio: input.bio.trim(),
+    department: cleanDepartment,
+    level: cleanLevel,
+    bio: cleanBio,
     intent: input.intent,
-    interests: input.interests,
-    photos: uploadedPhotos,
-    privacy_settings: {
-      paused: false,
-      hidden_user_ids: [],
-    },
+    interests: cleanInterests,
+    photos: cleanPhotos,
+    privacy_settings: privacySettings,
   };
 
   await setDoc(
     doc(db, "profiles", uid),
     {
-      ...profile,
+      ...firestoreProfile,
       updated_at: serverTimestamp(),
     },
     { merge: true }
@@ -196,15 +223,23 @@ export async function saveStudentProfile(
     // Presence fields require updated firestore.rules; keep profile save non-blocking
   }
 
-  await updateDoc(doc(db, "users", uid), {
-    display_name: profile.display_name,
-    gender: profile.gender,
-    looking_for_gender: profile.looking_for_gender,
-    faculty: profile.faculty,
-    department: profile.department,
-    level: profile.level,
-    status: "active",
-  });
+  try {
+    await updateDoc(doc(db, "users", uid), {
+      display_name: cleanDisplayName,
+      gender: cleanGender,
+      looking_for_gender: input.looking_for_gender,
+      department: cleanDepartment,
+      level: cleanLevel,
+      status: privacySettings.paused ? "paused" : "active",
+    });
+  } catch {
+    // Keep profile save non-blocking if users/{uid} metadata update is restricted
+  }
+
+  const profile: MingleProfile = {
+    ...firestoreProfile,
+    faculty: input.faculty.trim(),
+  };
 
   notifyProfileChanged();
   return { profile, demoMode: false };
