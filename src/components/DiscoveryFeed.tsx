@@ -149,6 +149,7 @@ export function DiscoveryFeed() {
     return base.filter(
       (p) =>
         p.display_name.toLowerCase().includes(q) ||
+        (p.faculty?.toLowerCase().includes(q) ?? false) ||
         p.department.toLowerCase().includes(q) ||
         p.level.toLowerCase().includes(q) ||
         p.bio.toLowerCase().includes(q) ||

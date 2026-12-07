@@ -20,6 +20,8 @@ export interface SignupPayload {
   password: string;
   dob: string;
   campus: Campus;
+  faculty: string;
+  department: string;
   verificationMethod: VerificationMethod;
   studentIdFile?: File | null;
 }
@@ -209,6 +211,8 @@ export async function registerStudentAccount(
       dob: payload.dob,
       campus_id: payload.campus.id,
       campus_name: payload.campus.name,
+      faculty: payload.faculty,
+      department: payload.department,
       status: "onboarding",
       terms_accepted: true,
       privacy_accepted: true,
@@ -233,6 +237,20 @@ export async function registerStudentAccount(
 
     if (payload.verificationMethod === "school_email") {
       await sendEmailVerification(firebaseUser);
+    }
+
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(
+          "mingle_demo_signup_academic_v1",
+          JSON.stringify({
+            faculty: payload.faculty,
+            department: payload.department,
+          })
+        );
+      } catch {
+        // ignore
+      }
     }
 
     return {

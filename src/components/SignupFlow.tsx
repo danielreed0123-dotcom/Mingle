@@ -12,6 +12,7 @@ import {
   Clock,
   Eye,
   EyeOff,
+  GraduationCap,
   IdCard,
   Loader2,
   Lock,
@@ -23,6 +24,10 @@ import {
 } from "lucide-react";
 import { MingleLogo } from "@/components/MingleLogo";
 import { CAMPUSES, getActiveCampuses, getCampusById } from "@/lib/campuses";
+import {
+  FACULTY_NAMES,
+  getDepartmentsForFaculty,
+} from "@/lib/profile-options";
 import {
   checkEmailVerificationStatus,
   mapFirebaseError,
@@ -78,6 +83,8 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
   // Step 1 state
   const [campusId, setCampusId] = useState<string>(activeCampuses[0]?.id ?? "");
   const [dob, setDob] = useState<string>("");
+  const [faculty, setFaculty] = useState<string>("");
+  const [department, setDepartment] = useState<string>("");
   const [todayIso, setTodayIso] = useState<string | undefined>(undefined);
   const [step1Touched, setStep1Touched] = useState(false);
 
@@ -220,10 +227,16 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
     };
   }, [studentIdPreview]);
 
+  const availableDepartments = useMemo(
+    () => getDepartmentsForFaculty(faculty),
+    [faculty]
+  );
+
   function handleStep1Continue() {
     setStep1Touched(true);
     if (!selectedCampus || !selectedCampus.active) return;
     if (!dobCheck.valid) return;
+    if (!faculty || !department) return;
     setStep(2);
   }
 
@@ -284,6 +297,8 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
         password,
         dob,
         campus: selectedCampus,
+        faculty,
+        department,
         verificationMethod,
         studentIdFile,
       });
@@ -708,6 +723,74 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
                     Your age will appear on your profile; your exact birthday
                     stays private.
                   </p>
+                </div>
+
+                {/* Faculty & Department (must pick Faculty first) */}
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="signup-faculty"
+                      className="flex items-center gap-1.5 text-sm font-semibold text-[#1C1520]"
+                    >
+                      <GraduationCap className="h-4 w-4 text-[#E84A5F]" />
+                      Faculty / School
+                    </label>
+                    <select
+                      id="signup-faculty"
+                      value={faculty}
+                      onChange={(e) => {
+                        setFaculty(e.target.value);
+                        setDepartment("");
+                      }}
+                      className="w-full rounded-2xl border border-[#E5D8DB] bg-white px-4 py-3 text-sm text-[#1C1520] transition outline-none focus:border-[#E84A5F] focus:ring-2 focus:ring-[#E84A5F]/15"
+                    >
+                      <option value="">Select your faculty first</option>
+                      {FACULTY_NAMES.map((fac) => (
+                        <option key={fac} value={fac}>
+                          {fac}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="signup-department"
+                      className="block text-sm font-semibold text-[#1C1520]"
+                    >
+                      Department
+                    </label>
+                    <select
+                      id="signup-department"
+                      disabled={!faculty}
+                      value={department}
+                      onChange={(e) => setDepartment(e.target.value)}
+                      className="w-full rounded-2xl border border-[#E5D8DB] bg-white px-4 py-3 text-sm text-[#1C1520] transition outline-none focus:border-[#E84A5F] focus:ring-2 focus:ring-[#E84A5F]/15 disabled:cursor-not-allowed disabled:bg-[#FAF5F6] disabled:text-[#8A7D90]"
+                    >
+                      <option value="">
+                        {faculty
+                          ? "Select your department"
+                          : "Choose a faculty above first"}
+                      </option>
+                      {availableDepartments.map((dept) => (
+                        <option key={dept} value={dept}>
+                          {dept}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {step1Touched && (!faculty || !department) && (
+                    <div
+                      role="alert"
+                      className="animate-pop-in flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>
+                        Please select your faculty first, then your department.
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <button

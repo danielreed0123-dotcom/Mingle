@@ -40,6 +40,7 @@ export interface MingleUser {
   campus_id: string;
   campus_name: string;
   gender?: string;
+  faculty?: string;
   department?: string;
   level?: string;
   status: AccountStatus;
@@ -74,6 +75,7 @@ export interface MingleProfile {
   looking_for_gender: GenderPreference;
   campus_id: string;
   campus_name: string;
+  faculty?: string;
   department: string;
   level: string;
   bio: string;

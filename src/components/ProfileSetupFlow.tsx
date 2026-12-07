@@ -25,7 +25,10 @@ import { BottomDock } from "@/components/BottomDock";
 import { CAMPUSES } from "@/lib/campuses";
 import {
   ACADEMIC_LEVELS,
+  FACULTY_NAMES,
+  findFacultyByDepartment,
   GENDER_OPTIONS,
+  getDepartmentsForFaculty,
   INTENT_OPTIONS,
   INTEREST_TAGS,
   LOOKING_FOR_GENDER_OPTIONS,
@@ -34,7 +37,6 @@ import {
   MAX_PHOTOS,
   MIN_INTERESTS,
   MIN_PHOTOS,
-  OAUSTECH_DEPARTMENTS,
 } from "@/lib/profile-options";
 import {
   deleteStudentProfile,
@@ -83,8 +85,8 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
   const [lookingForGender, setLookingForGender] = useState<
     GenderPreference | ""
   >("");
+  const [faculty, setFaculty] = useState("");
   const [department, setDepartment] = useState("");
-  const [customDepartment, setCustomDepartment] = useState("");
   const [level, setLevel] = useState("");
   const [step2Error, setStep2Error] = useState<string | null>(null);
 
@@ -112,21 +114,37 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
     let active = true;
     loadCurrentProfile()
       .then((existing) => {
-        if (!active || !existing) return;
+        if (!active) return;
+        if (!existing) {
+          // Pre-fill Faculty & Department if user selected them during Sign-Up
+          if (typeof window !== "undefined") {
+            try {
+              const raw = window.localStorage.getItem(
+                "mingle_demo_signup_academic_v1"
+              );
+              if (raw) {
+                const parsed = JSON.parse(raw) as {
+                  faculty?: string;
+                  department?: string;
+                };
+                if (parsed.faculty) setFaculty(parsed.faculty);
+                if (parsed.department) setDepartment(parsed.department);
+              }
+            } catch {
+              // ignore
+            }
+          }
+          return;
+        }
         setHasExistingProfile(true);
         setDisplayName(existing.display_name || "");
         setAge(String(existing.age || 20));
         setGender(existing.gender || "");
         setLookingForGender(existing.looking_for_gender || "");
-        const isKnownDept = (OAUSTECH_DEPARTMENTS as readonly string[]).includes(
-          existing.department
-        );
-        if (isKnownDept) {
-          setDepartment(existing.department);
-        } else if (existing.department) {
-          setDepartment("Other");
-          setCustomDepartment(existing.department);
-        }
+        const resolvedFac =
+          existing.faculty || findFacultyByDepartment(existing.department || "");
+        setFaculty(resolvedFac);
+        setDepartment(existing.department || "");
         setLevel(existing.level || "");
         setBio(existing.bio || "");
         setIntent(existing.intent || "dating");
@@ -154,10 +172,12 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
     }
   }, [photos.length, previewPhotoIndex]);
 
-  const resolvedDepartment = useMemo(() => {
-    if (department === "Other") return customDepartment.trim();
-    return department;
-  }, [department, customDepartment]);
+  const availableDepartments = useMemo(
+    () => getDepartmentsForFaculty(faculty),
+    [faculty]
+  );
+
+  const resolvedDepartment = department;
 
   const selectedIntentLabel = useMemo(
     () => INTENT_OPTIONS.find((i) => i.value === intent)?.label ?? "Dating",
@@ -282,6 +302,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
             looking_for_gender: lookingForGender || "everyone",
             campus_id: launchCampus.id,
             campus_name: launchCampus.name,
+            faculty: faculty || findFacultyByDepartment(resolvedDepartment),
             department: resolvedDepartment,
             level,
             bio,
@@ -404,8 +425,12 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
       setStep2Error("Please select who you're looking for in Discovery.");
       return;
     }
+    if (!faculty) {
+      setStep2Error("Please select your faculty first.");
+      return;
+    }
     if (!resolvedDepartment) {
-      setStep2Error("Please select or enter your department.");
+      setStep2Error("Please select your department.");
       return;
     }
     if (!level) {
@@ -469,6 +494,7 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
         looking_for_gender: lookingForGender || "everyone",
         campus_id: launchCampus.id,
         campus_name: launchCampus.name,
+        faculty,
         department: resolvedDepartment,
         level,
         bio,
@@ -497,8 +523,8 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
       setAge("20");
       setGender("");
       setLookingForGender("");
+      setFaculty("");
       setDepartment("");
-      setCustomDepartment("");
       setLevel("");
       setBio("");
       setIntent("dating");
@@ -926,45 +952,64 @@ export function ProfileSetupFlow({ mode = "setup" }: ProfileSetupFlowProps) {
                         )}
                       </div>
 
-                      {/* Department */}
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor="department"
-                          className="flex items-center gap-1.5 text-sm font-semibold text-[#1C1520]"
-                        >
-                          <GraduationCap className="h-4 w-4 text-[#E84A5F]" />
-                          Department
-                        </label>
-                        <select
-                          id="department"
-                          value={department}
-                          onChange={(e) => {
-                            setDepartment(e.target.value);
-                            setStep2Error(null);
-                          }}
-                          className="w-full rounded-2xl border border-[#E5D8DB] bg-white px-4 py-3 text-sm text-[#1C1520] transition outline-none focus:border-[#E84A5F] focus:ring-2 focus:ring-[#E84A5F]/15"
-                        >
-                          <option value="">Select your department</option>
-                          {OAUSTECH_DEPARTMENTS.map((dept) => (
-                            <option key={dept} value={dept}>
-                              {dept}
-                            </option>
-                          ))}
-                        </select>
-
-                        {department === "Other" && (
-                          <input
-                            type="text"
-                            maxLength={60}
-                            value={customDepartment}
+                      {/* Faculty & Department (must pick Faculty first) */}
+                      <div className="space-y-3">
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="faculty"
+                            className="flex items-center gap-1.5 text-sm font-semibold text-[#1C1520]"
+                          >
+                            <GraduationCap className="h-4 w-4 text-[#E84A5F]" />
+                            Faculty / School
+                          </label>
+                          <select
+                            id="faculty"
+                            value={faculty}
                             onChange={(e) => {
-                              setCustomDepartment(e.target.value);
+                              setFaculty(e.target.value);
+                              setDepartment("");
                               setStep2Error(null);
                             }}
-                            placeholder="Type your department name"
-                            className="animate-pop-in mt-2 w-full rounded-2xl border border-[#E5D8DB] bg-white px-4 py-3 text-sm text-[#1C1520] transition outline-none focus:border-[#E84A5F] focus:ring-2 focus:ring-[#E84A5F]/15"
-                          />
-                        )}
+                            className="w-full rounded-2xl border border-[#E5D8DB] bg-white px-4 py-3 text-sm text-[#1C1520] transition outline-none focus:border-[#E84A5F] focus:ring-2 focus:ring-[#E84A5F]/15"
+                          >
+                            <option value="">Select your faculty first</option>
+                            {FACULTY_NAMES.map((fac) => (
+                              <option key={fac} value={fac}>
+                                {fac}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="department"
+                            className="block text-sm font-semibold text-[#1C1520]"
+                          >
+                            Department
+                          </label>
+                          <select
+                            id="department"
+                            disabled={!faculty}
+                            value={department}
+                            onChange={(e) => {
+                              setDepartment(e.target.value);
+                              setStep2Error(null);
+                            }}
+                            className="w-full rounded-2xl border border-[#E5D8DB] bg-white px-4 py-3 text-sm text-[#1C1520] transition outline-none focus:border-[#E84A5F] focus:ring-2 focus:ring-[#E84A5F]/15 disabled:cursor-not-allowed disabled:bg-[#FAF5F6] disabled:text-[#8A7D90]"
+                          >
+                            <option value="">
+                              {faculty
+                                ? "Select your department"
+                                : "Choose a faculty above first"}
+                            </option>
+                            {availableDepartments.map((dept) => (
+                              <option key={dept} value={dept}>
+                                {dept}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
 
                       {/* Level */}

@@ -39,6 +39,7 @@ export interface SaveProfileInput {
   looking_for_gender: GenderPreference;
   campus_id: string;
   campus_name: string;
+  faculty: string;
   department: string;
   level: string;
   bio: string;
@@ -164,6 +165,7 @@ export async function saveStudentProfile(
     looking_for_gender: input.looking_for_gender,
     campus_id: input.campus_id,
     campus_name: input.campus_name,
+    faculty: input.faculty.trim(),
     department: input.department.trim(),
     level: input.level,
     bio: input.bio.trim(),
@@ -198,6 +200,7 @@ export async function saveStudentProfile(
     display_name: profile.display_name,
     gender: profile.gender,
     looking_for_gender: profile.looking_for_gender,
+    faculty: profile.faculty,
     department: profile.department,
     level: profile.level,
     status: "active",
