@@ -201,6 +201,8 @@ export async function registerStudentAccount(
         ? "pending_email"
         : "pending_admin_review";
 
+    const cleanDepartment = payload.department?.trim().slice(0, 100);
+
     await setDoc(doc(db, "users", firebaseUser.uid), {
       id: firebaseUser.uid,
       email: normalizedEmail,
@@ -211,8 +213,7 @@ export async function registerStudentAccount(
       dob: payload.dob,
       campus_id: payload.campus.id,
       campus_name: payload.campus.name,
-      faculty: payload.faculty,
-      department: payload.department,
+      ...(cleanDepartment ? { department: cleanDepartment } : {}),
       status: "onboarding",
       terms_accepted: true,
       privacy_accepted: true,
