@@ -30,6 +30,7 @@ export interface SignupResult {
   uid: string;
   email: string;
   verificationMethod: VerificationMethod;
+  verificationEmailSent?: boolean;
   demoMode: boolean;
 }
 
@@ -236,8 +237,15 @@ export async function registerStudentAccount(
       });
     }
 
+    let verificationEmailSent = false;
     if (payload.verificationMethod === "school_email") {
-      await sendEmailVerification(firebaseUser);
+      try {
+        await sendEmailVerification(firebaseUser);
+        verificationEmailSent = true;
+      } catch {
+        // Email verification is optional; do not fail or roll back account creation
+        verificationEmailSent = false;
+      }
     }
 
     if (typeof window !== "undefined") {
@@ -258,6 +266,7 @@ export async function registerStudentAccount(
       uid: firebaseUser.uid,
       email: normalizedEmail,
       verificationMethod: payload.verificationMethod,
+      verificationEmailSent,
       demoMode: false,
     };
   } catch (err) {

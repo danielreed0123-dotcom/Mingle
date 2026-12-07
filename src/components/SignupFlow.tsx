@@ -132,97 +132,11 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
     const timer = setInterval(() => {
       setResendCooldown((prev) => Math.max(0, prev - 1));
     }, 1000);
-    async function handleSignInSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSignInError(null);
-    setResetMessage(null);
-    if (!isValidEmailFormat(signInEmail)) {
-      setSignInError("Please enter a valid email address.");
-      return;
-    }
-    if (signInPassword.length < 6) {
-      setSignInError("Please enter your password.");
-      return;
-    }
-    setSigningIn(true);
-    try {
-      await signInStudentAccount(signInEmail, signInPassword);
-      router.push("/");
-    } catch (err) {
-      setSignInError(mapFirebaseError(err));
-    } finally {
-      setSigningIn(false);
-    }
-  }
-
-  async function handleForgotPassword() {
-    setSignInError(null);
-    setResetMessage(null);
-    if (!isValidEmailFormat(signInEmail)) {
-      setSignInError("Enter your email address above first, then tap Forgot password.");
-      return;
-    }
-    setSendingReset(true);
-    try {
-      await sendStudentPasswordReset(signInEmail);
-      setResetMessage(
-        `Password reset link sent to ${signInEmail.trim().toLowerCase()}. Check your inbox or spam folder.`
-      );
-    } catch (err) {
-      setSignInError(mapFirebaseError(err));
-    } finally {
-      setSendingReset(false);
-    }
-  }
-
-  return () => clearInterval(timer);
+    return () => clearInterval(timer);
   }, [resendCooldown]);
 
   useEffect(() => {
-    async function handleSignInSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSignInError(null);
-    setResetMessage(null);
-    if (!isValidEmailFormat(signInEmail)) {
-      setSignInError("Please enter a valid email address.");
-      return;
-    }
-    if (signInPassword.length < 6) {
-      setSignInError("Please enter your password.");
-      return;
-    }
-    setSigningIn(true);
-    try {
-      await signInStudentAccount(signInEmail, signInPassword);
-      router.push("/");
-    } catch (err) {
-      setSignInError(mapFirebaseError(err));
-    } finally {
-      setSigningIn(false);
-    }
-  }
-
-  async function handleForgotPassword() {
-    setSignInError(null);
-    setResetMessage(null);
-    if (!isValidEmailFormat(signInEmail)) {
-      setSignInError("Enter your email address above first, then tap Forgot password.");
-      return;
-    }
-    setSendingReset(true);
-    try {
-      await sendStudentPasswordReset(signInEmail);
-      setResetMessage(
-        `Password reset link sent to ${signInEmail.trim().toLowerCase()}. Check your inbox or spam folder.`
-      );
-    } catch (err) {
-      setSignInError(mapFirebaseError(err));
-    } finally {
-      setSendingReset(false);
-    }
-  }
-
-  return () => {
+    return () => {
       if (studentIdPreview) URL.revokeObjectURL(studentIdPreview);
     };
   }, [studentIdPreview]);
@@ -243,12 +157,16 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setStep2Error("Please upload a clear photo (JPG, PNG, or WebP) of your Student ID.");
+    const isImageByMime = file.type.startsWith("image/");
+    const isImageByExt = /\.(jpe?g|png|webp|heic|heif|avif|gif)$/i.test(
+      file.name
+    );
+    if (!isImageByMime && !(file.type === "" && isImageByExt)) {
+      setStep2Error("Please upload a clear photo (JPG, PNG, WebP, or HEIC) of your Student ID.");
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      setStep2Error("Image is too large. Please choose a photo under 10 MB.");
+    if (file.size > 15 * 1024 * 1024) {
+      setStep2Error("Image is too large. Please choose a photo under 15 MB.");
       return;
     }
     if (studentIdPreview) URL.revokeObjectURL(studentIdPreview);
@@ -1202,13 +1120,23 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
                             Welcome to Mingle. Next up: build your student
                             profile.
                           </>
+                        ) : signupResult.verificationEmailSent === false ? (
+                          <>
+                            Your account{" "}
+                            <strong className="text-[#1C1520]">
+                              {signupResult.email}
+                            </strong>{" "}
+                            is ready! You can continue to set up your profile
+                            now and verify your email later.
+                          </>
                         ) : (
                           <>
-                            We sent a verification link to{" "}
+                            Your account is ready! We also sent an optional
+                            verification link to{" "}
                             <strong className="text-[#1C1520]">
                               {signupResult.email}
                             </strong>
-                            . Tap the link to unlock your campus feed.
+                            . You can continue to set up your profile right now.
                           </>
                         )}
                       </p>
@@ -1227,18 +1155,27 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
                     )}
 
                     <div className="space-y-2.5">
-                      {!emailVerifiedNow ? (
+                      <button
+                        type="button"
+                        onClick={() => router.push("/profile/setup")}
+                        className="group flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#D1364C] active:scale-[0.98]"
+                      >
+                        Continue to Profile Setup
+                        <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      </button>
+
+                      {!emailVerifiedNow && (
                         <>
                           <button
                             type="button"
                             onClick={handleCheckVerified}
                             disabled={checkingVerify}
-                            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#1C1520] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#312638] disabled:opacity-60"
+                            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#1C1520] px-5 py-3 text-xs font-bold text-white transition hover:bg-[#312638] disabled:opacity-60"
                           >
                             {checkingVerify ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
-                              <RefreshCw className="h-4 w-4" />
+                              <RefreshCw className="h-3.5 w-3.5" />
                             )}
                             I&apos;ve verified my email
                           </button>
@@ -1246,22 +1183,13 @@ export function SignupFlow({ initialAuthMode = "signup" }: SignupFlowProps = {})
                             type="button"
                             onClick={handleResendEmail}
                             disabled={resendCooldown > 0}
-                            className="btn-glass w-full rounded-full px-5 py-3 text-xs font-semibold text-[#5A4D61] transition disabled:cursor-not-allowed disabled:opacity-60"
+                            className="btn-glass w-full rounded-full px-5 py-2.5 text-xs font-semibold text-[#5A4D61] transition disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {resendCooldown > 0
                               ? `Resend link in ${resendCooldown}s`
-                              : "Resend verification link"}
+                              : "Resend verification link (optional)"}
                           </button>
                         </>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => router.push("/profile/setup")}
-                          className="group flex w-full items-center justify-center gap-2 rounded-full bg-[#E84A5F] px-5 py-3.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#D1364C] active:scale-[0.98]"
-                        >
-                          Continue to Profile Setup
-                          <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                        </button>
                       )}
                     </div>
                   </>
