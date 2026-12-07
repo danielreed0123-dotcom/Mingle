@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BadgeCheck,
@@ -29,10 +30,12 @@ import { filterDiscoveryProfiles } from "@/lib/discovery-filter";
 import {
   blockUserInDiscovery,
   fetchDiscoveryData,
+  fetchLikedProfiles,
   getLocalMatches,
   recordSwipe,
   reportUserInDiscovery,
   resetDemoSwipes,
+  startChatWithProfile,
   type MatchRecord,
   type SwipeAction,
 } from "@/lib/discovery-service";
@@ -50,6 +53,7 @@ const REPORT_REASONS = [
 ] as const;
 
 export function DiscoveryFeed() {
+  const router = useRouter();
   const launchCampus = CAMPUSES[0];
 
   const [loading, setLoading] = useState(true);
@@ -60,6 +64,8 @@ export function DiscoveryFeed() {
   const [swipedIds, setSwipedIds] = useState<Set<string>>(new Set());
   const [blockedIds, setBlockedIds] = useState<Set<string>>(new Set());
   const [matchCount, setMatchCount] = useState(0);
+  const [likedCount, setLikedCount] = useState(0);
+  const [startingChat, setStartingChat] = useState(false);
 
   // Basic Filters (PRD 1.3) & Search
   const [searchQuery, setSearchQuery] = useState("");
@@ -101,9 +107,10 @@ export function DiscoveryFeed() {
     let mounted = true;
 
     async function init() {
-      const [profile, discovery] = await Promise.all([
+      const [profile, discovery, liked] = await Promise.all([
         loadCurrentProfile(),
         fetchDiscoveryData(launchCampus.id),
+        fetchLikedProfiles(),
       ]);
       if (!mounted) return;
 
@@ -116,6 +123,7 @@ export function DiscoveryFeed() {
       setSwipedIds(discovery.swipedIds);
       setBlockedIds(discovery.blockedIds);
       setMatchCount(getLocalMatches().length);
+      setLikedCount(liked.length);
       setLoading(false);
     }
 
@@ -196,11 +204,28 @@ export function DiscoveryFeed() {
         if (result.matched && result.match) {
           setNewMatch(result.match);
           setMatchCount((c) => c + 1);
+        } else if (action === "like") {
+          setLikedCount((c) => c + 1);
         }
       }, 280);
     },
     [activeCard, exitDirection]
   );
+
+  async function handleDirectChat() {
+    if (!activeCard || startingChat || exitDirection) return;
+    setStartingChat(true);
+    try {
+      const match = await startChatWithProfile(activeCard);
+      setMatchCount((c) => c + 1);
+      router.push(
+        `/matches?chat=${encodeURIComponent(match.id)}&with=${encodeURIComponent(activeCard.user_id)}`
+      );
+    } catch {
+      setSafetyToast("Could not open chat right now. Please try again.");
+      setStartingChat(false);
+    }
+  }
 
   // Keyboard shortcuts (Left = Pass, Right = Like)
   useEffect(() => {
@@ -344,13 +369,17 @@ export function DiscoveryFeed() {
             </p>
           </div>
 
-          {matchCount > 0 && (
+          {(matchCount > 0 || likedCount > 0) && (
             <Link
-              href="/matches"
+              href={matchCount === 0 && likedCount > 0 ? "/matches?tab=liked" : "/matches"}
               className="btn-glass animate-pop-in inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#E84A5F] transition"
             >
               <MessageCircleHeart className="h-3.5 w-3.5" />
-              {matchCount} {matchCount === 1 ? "Match" : "Matches"}
+              {matchCount > 0 && likedCount > 0
+                ? `${matchCount} ${matchCount === 1 ? "Match" : "Matches"} · ${likedCount} Liked`
+                : matchCount > 0
+                  ? `${matchCount} ${matchCount === 1 ? "Match" : "Matches"}`
+                  : `${likedCount} Liked`}
             </Link>
           )}
         </div>
@@ -624,7 +653,7 @@ export function DiscoveryFeed() {
             </div>
 
             {/* Bottom Tactile Action Buttons */}
-            <div className="mt-7 flex items-center justify-center gap-6">
+            <div className="mt-7 flex items-center justify-center gap-5">
               <button
                 type="button"
                 onClick={() => triggerSwipe("pass")}
@@ -632,6 +661,21 @@ export function DiscoveryFeed() {
                 className="btn-glass flex h-16 w-16 items-center justify-center rounded-full text-[#6E6273] transition-all duration-200 hover:scale-105 hover:text-rose-500 active:scale-95"
               >
                 <X className="h-7 w-7" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDirectChat}
+                disabled={startingChat}
+                aria-label="Chat"
+                title="Chat now"
+                className="btn-glass flex h-14 w-14 items-center justify-center rounded-full border border-[#F1E4E6] bg-white text-[#E84A5F] shadow-md transition-all duration-200 hover:scale-105 hover:bg-[#FFF5F6] active:scale-95 disabled:opacity-60"
+              >
+                {startingChat ? (
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                ) : (
+                  <MessageCircleHeart className="h-6 w-6" />
+                )}
               </button>
 
               <button

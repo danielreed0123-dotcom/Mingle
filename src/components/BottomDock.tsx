@@ -1,9 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Compass, Download, Share, User, X } from "lucide-react";
+import {
+  Compass,
+  Download,
+  MessageCircleHeart,
+  Share,
+  User,
+  X,
+} from "lucide-react";
 import { MingleIcon } from "@/components/MingleLogo";
+import { checkHasUnreadMessages } from "@/lib/chat-service";
 import { useMyDockPresence } from "@/lib/presence";
 import { usePwaInstall } from "@/lib/use-pwa-install";
 
@@ -15,9 +23,27 @@ interface BottomDockProps {
  * Floating glassmorphic bottom dock: [Discover · Mingle AI · Profile] + separate [Install] pill beside it.
  */
 export function BottomDock({ active }: BottomDockProps) {
-  const { canShowInstall, triggerInstall } = usePwaInstall();
+  const { canShowInstall, isInstalled, triggerInstall } = usePwaInstall();
   const { isOnline, avatarUrl, displayName } = useMyDockPresence();
   const [installTip, setInstallTip] = useState<"ios" | "manual" | null>(null);
+  const [hasUnread, setHasUnread] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    const refreshUnread = () => {
+      checkHasUnreadMessages().then((unread) => {
+        if (mounted) setHasUnread(unread);
+      });
+    };
+    refreshUnread();
+    window.addEventListener("mingle-messages-changed", refreshUnread);
+    window.addEventListener("storage", refreshUnread);
+    return () => {
+      mounted = false;
+      window.removeEventListener("mingle-messages-changed", refreshUnread);
+      window.removeEventListener("storage", refreshUnread);
+    };
+  }, [active]);
 
   async function handleInstall() {
     const result = await triggerInstall();
@@ -123,8 +149,30 @@ export function BottomDock({ active }: BottomDockProps) {
           </Link>
         </div>
 
-        {/* Separate Side Install Pill (not inside main dock container) */}
-        {canShowInstall && (
+        {/* Separate Side Pill: Chat when PWA is installed, Install when not installed */}
+        {isInstalled ? (
+          <Link
+            href="/matches"
+            className={`animate-pop-in pointer-events-auto relative inline-flex items-center gap-1.5 rounded-full px-4 py-3.5 text-xs font-semibold shadow-[0_10px_30px_rgba(28,21,32,0.1)] transition active:scale-95 ${
+              active === "chat"
+                ? "bg-[#E84A5F] text-white shadow-[#E84A5F]/25"
+                : "btn-glass text-[#1C1520] hover:text-[#E84A5F]"
+            }`}
+          >
+            <MessageCircleHeart
+              className={`h-4 w-4 ${
+                active === "chat" ? "text-white" : "text-[#E84A5F]"
+              }`}
+            />
+            <span>Chat</span>
+            {hasUnread && active !== "chat" && (
+              <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#E84A5F] opacity-75" />
+                <span className="relative inline-flex h-3 w-3 rounded-full border-2 border-white bg-[#E84A5F]" />
+              </span>
+            )}
+          </Link>
+        ) : canShowInstall ? (
           <button
             type="button"
             onClick={handleInstall}
@@ -133,7 +181,7 @@ export function BottomDock({ active }: BottomDockProps) {
             <Download className="h-4 w-4 text-[#E84A5F]" />
             <span>Install</span>
           </button>
-        )}
+        ) : null}
       </div>
     </nav>
   );

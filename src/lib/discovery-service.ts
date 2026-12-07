@@ -27,6 +27,7 @@ export interface MatchRecord {
 }
 
 const LOCAL_SWIPES_KEY = "mingle_demo_swipes_v1";
+const LOCAL_LIKED_IDS_KEY = "mingle_demo_liked_ids_v1";
 const LOCAL_BLOCKS_KEY = "mingle_demo_blocks_v1";
 const LOCAL_MATCHES_KEY = "mingle_demo_matches_v1";
 
@@ -132,6 +133,12 @@ export async function recordSwipe(
     swiped.add(targetId);
     writeLocalSet(LOCAL_SWIPES_KEY, swiped);
 
+    if (action === "like") {
+      const liked = readLocalSet(LOCAL_LIKED_IDS_KEY);
+      liked.add(targetId);
+      writeLocalSet(LOCAL_LIKED_IDS_KEY, liked);
+    }
+
     if (action === "like" && DEMO_PRELIKED_USER_IDS.has(targetId)) {
       const match: MatchRecord = {
         id: `demo_student_${targetId}`,
@@ -235,7 +242,113 @@ export async function reportUserInDiscovery(
   });
 }
 
+export async function startChatWithProfile(
+  targetProfile: MingleProfile
+): Promise<MatchRecord> {
+  const targetId = targetProfile.user_id;
+
+  if (!isFirebaseConfigured || !auth?.currentUser || !db) {
+    const swiped = readLocalSet(LOCAL_SWIPES_KEY);
+    swiped.add(targetId);
+    writeLocalSet(LOCAL_SWIPES_KEY, swiped);
+
+    const liked = readLocalSet(LOCAL_LIKED_IDS_KEY);
+    liked.add(targetId);
+    writeLocalSet(LOCAL_LIKED_IDS_KEY, liked);
+
+    const match: MatchRecord = {
+      id: `demo_student_${targetId}`,
+      user_a: "demo_student",
+      user_b: targetId,
+      other_profile: targetProfile,
+      created_at: new Date().toISOString(),
+      status: "active",
+    };
+    saveLocalMatch(match);
+    return match;
+  }
+
+  const uid = auth.currentUser.uid;
+  const swipeId = `${uid}_${targetId}`;
+  await setDoc(doc(db, "swipes", swipeId), {
+    from_user: uid,
+    to_user: targetId,
+    type: "like",
+    created_at: serverTimestamp(),
+  });
+
+  const sortedIds = [uid, targetId].sort();
+  const matchId = `${sortedIds[0]}_${sortedIds[1]}`;
+  const existingMatchesSnap = await getDocs(
+    query(collection(db, "matches"), where("users", "array-contains", uid))
+  );
+  const alreadyExists = existingMatchesSnap.docs.some((d) => d.id === matchId);
+
+  if (!alreadyExists) {
+    await setDoc(doc(db, "matches", matchId), {
+      id: matchId,
+      user_a: sortedIds[0],
+      user_b: sortedIds[1],
+      users: sortedIds,
+      status: "active",
+      created_at: serverTimestamp(),
+    });
+  }
+
+  const match: MatchRecord = {
+    id: matchId,
+    user_a: sortedIds[0],
+    user_b: sortedIds[1],
+    other_profile: targetProfile,
+    created_at: new Date().toISOString(),
+    status: "active",
+  };
+  saveLocalMatch(match);
+  return match;
+}
+
+export async function fetchLikedProfiles(): Promise<MingleProfile[]> {
+  if (!isFirebaseConfigured || !auth?.currentUser || !db) {
+    const likedIds = Array.from(readLocalSet(LOCAL_LIKED_IDS_KEY));
+    return likedIds
+      .map((id) => DEMO_OAUSTECH_PROFILES.find((p) => p.user_id === id))
+      .filter((p): p is MingleProfile => Boolean(p));
+  }
+
+  const uid = auth.currentUser.uid;
+  const swipesSnap = await getDocs(
+    query(collection(db, "swipes"), where("from_user", "==", uid))
+  );
+
+  const likedIds = swipesSnap.docs
+    .filter((d) => d.data().type === "like")
+    .sort((a, b) => {
+      const aTime = a.data().created_at?.toMillis?.() ?? 0;
+      const bTime = b.data().created_at?.toMillis?.() ?? 0;
+      return bTime - aTime;
+    })
+    .map((d) => String(d.data().to_user || ""))
+    .filter(Boolean);
+
+  const results: MingleProfile[] = [];
+  for (const targetId of likedIds) {
+    try {
+      const profileSnap = await getDoc(doc(db, "profiles", targetId));
+      if (profileSnap.exists()) {
+        results.push(profileSnap.data() as MingleProfile);
+        continue;
+      }
+    } catch {
+      // ignore individual read failures
+    }
+    const demo = DEMO_OAUSTECH_PROFILES.find((p) => p.user_id === targetId);
+    if (demo) results.push(demo);
+  }
+  return results;
+}
+
 export function resetDemoSwipes(): void {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(LOCAL_SWIPES_KEY);
+  window.localStorage.removeItem(LOCAL_LIKED_IDS_KEY);
 }

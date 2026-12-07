@@ -10,6 +10,7 @@ import {
   BellRing,
   Compass,
   Flag,
+  Heart,
   HeartCrack,
   Loader2,
   MessageCircleHeart,
@@ -18,8 +19,11 @@ import {
   Send,
   UserX,
 } from "lucide-react";
+import { doc, getDoc } from "firebase/firestore";
 import { AppNavbar } from "@/components/AppNavbar";
 import { BottomDock } from "@/components/BottomDock";
+import { subscribeToAuthSession } from "@/lib/auth-service";
+import { CAMPUSES } from "@/lib/campuses";
 import {
   fetchActiveMatches,
   markMatchMessagesRead,
@@ -28,16 +32,22 @@ import {
   unmatchUser,
   type ChatMessage,
 } from "@/lib/chat-service";
+import { DEMO_OAUSTECH_PROFILES } from "@/lib/demo-students";
 import {
   blockUserInDiscovery,
+  fetchLikedProfiles,
   reportUserInDiscovery,
+  startChatWithProfile,
   type MatchRecord,
 } from "@/lib/discovery-service";
+import { db, isFirebaseConfigured } from "@/lib/firebase";
 import { isProfileOnline } from "@/lib/presence";
+import { subscribeToCampusDirectory } from "@/lib/safety-service";
 import {
   containsPhoneNumber,
   PHONE_RESTRICTION_MESSAGE,
 } from "@/lib/validation";
+import type { MingleProfile } from "@/types/mingle";
 
 function formatMsgTime(iso: string): string {
   try {
@@ -51,9 +61,18 @@ function formatMsgTime(iso: string): string {
 }
 
 export function MatchesChat() {
+  const launchCampus = CAMPUSES[0];
+
   const [loading, setLoading] = useState(true);
+  const [authReadyKey, setAuthReadyKey] = useState("init");
   const [currentUserId, setCurrentUserId] = useState("demo_student");
   const [matches, setMatches] = useState<MatchRecord[]>([]);
+  const [likedProfiles, setLikedProfiles] = useState<MingleProfile[]>([]);
+  const [directory, setDirectory] = useState<MingleProfile[]>([]);
+  const [sidebarTab, setSidebarTab] = useState<"matches" | "liked">("matches");
+  const [startingLikedChatId, setStartingLikedChatId] = useState<string | null>(
+    null
+  );
   const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -78,25 +97,105 @@ export function MatchesChat() {
   }, []);
 
   useEffect(() => {
-    let mounted = true;
-    const urlChatId =
-      typeof window !== "undefined"
-        ? new URLSearchParams(window.location.search).get("chat")
-        : null;
+    const unsubscribe = subscribeToAuthSession((session) => {
+      setAuthReadyKey(
+        session.isSignedIn ? `user_${session.email ?? "in"}` : "guest"
+      );
+    });
+    return () => unsubscribe();
+  }, []);
 
-    fetchActiveMatches()
-      .then(({ currentUserId: uid, matches: list }) => {
+  useEffect(() => {
+    const unsubscribe = subscribeToCampusDirectory(launchCampus.id, (list) => {
+      setDirectory(list);
+    });
+    return () => unsubscribe();
+  }, [launchCampus.id]);
+
+  useEffect(() => {
+    let mounted = true;
+    const params =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search)
+        : null;
+    const urlChatId = params?.get("chat") ?? null;
+    const urlWithId = params?.get("with") ?? null;
+    const urlTab = params?.get("tab") ?? null;
+
+    Promise.all([fetchActiveMatches(), fetchLikedProfiles()])
+      .then(async ([{ currentUserId: uid, matches: list }, likedList]) => {
+        if (!mounted) return;
+
+        let resolvedMatches = list;
+
+        // If navigated directly from Discovery's Chat button (?chat=...&with=...),
+        // ensure that match is in the list and immediately open that user's inbox.
+        if (urlChatId && !resolvedMatches.some((m) => m.id === urlChatId) && urlWithId) {
+          let targetProfile =
+            likedList.find((p) => p.user_id === urlWithId) ??
+            DEMO_OAUSTECH_PROFILES.find((p) => p.user_id === urlWithId);
+
+          if (!targetProfile && isFirebaseConfigured && db) {
+            try {
+              const pSnap = await getDoc(doc(db, "profiles", urlWithId));
+              if (pSnap.exists()) {
+                targetProfile = pSnap.data() as MingleProfile;
+              }
+            } catch {
+              // ignore
+            }
+          }
+
+          if (targetProfile) {
+            try {
+              const ensured = await startChatWithProfile(targetProfile);
+              resolvedMatches = [
+                ensured,
+                ...resolvedMatches.filter((m) => m.id !== ensured.id),
+              ];
+            } catch {
+              // ignore
+            }
+          }
+        }
+
         if (!mounted) return;
         setCurrentUserId(uid);
-        setMatches(list);
-        if (urlChatId && list.some((m) => m.id === urlChatId)) {
+        setMatches(resolvedMatches);
+
+        const matchedUserIds = new Set(
+          resolvedMatches.map((m) => m.other_profile.user_id)
+        );
+        const pendingLiked = likedList.filter(
+          (p) => !matchedUserIds.has(p.user_id)
+        );
+        setLikedProfiles(pendingLiked);
+
+        if (urlChatId && resolvedMatches.some((m) => m.id === urlChatId)) {
           setActiveMatchId(urlChatId);
+          setSidebarTab("matches");
         } else if (
-          list.length > 0 &&
+          urlWithId &&
+          resolvedMatches.some((m) => m.other_profile.user_id === urlWithId)
+        ) {
+          const found = resolvedMatches.find(
+            (m) => m.other_profile.user_id === urlWithId
+          );
+          if (found) {
+            setActiveMatchId(found.id);
+            setSidebarTab("matches");
+          }
+        } else if (
+          urlTab === "liked" ||
+          (resolvedMatches.length === 0 && pendingLiked.length > 0)
+        ) {
+          setSidebarTab("liked");
+        } else if (
+          resolvedMatches.length > 0 &&
           typeof window !== "undefined" &&
           window.innerWidth >= 768
         ) {
-          setActiveMatchId(list[0].id);
+          setActiveMatchId((prev) => prev ?? resolvedMatches[0].id);
         }
       })
       .finally(() => {
@@ -106,7 +205,7 @@ export function MatchesChat() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [authReadyKey]);
 
   const activeMatch = useMemo(
     () => matches.find((m) => m.id === activeMatchId) ?? null,
@@ -150,6 +249,52 @@ export function MatchesChat() {
         m.other_profile.department.toLowerCase().includes(q)
     );
   }, [matches, searchQuery]);
+
+  const filteredLiked = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return likedProfiles;
+    return likedProfiles.filter(
+      (p) =>
+        p.display_name.toLowerCase().includes(q) ||
+        p.department.toLowerCase().includes(q)
+    );
+  }, [likedProfiles, searchQuery]);
+
+  const filteredDirectory = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const matchedIds = new Set(matches.map((m) => m.other_profile.user_id));
+    const likedIds = new Set(likedProfiles.map((p) => p.user_id));
+    return directory.filter(
+      (p) =>
+        !matchedIds.has(p.user_id) &&
+        !likedIds.has(p.user_id) &&
+        (p.display_name.toLowerCase().includes(q) ||
+          p.department.toLowerCase().includes(q) ||
+          p.level.toLowerCase().includes(q))
+    );
+  }, [directory, matches, likedProfiles, searchQuery]);
+
+  async function handleStartChatFromLiked(person: MingleProfile) {
+    if (startingLikedChatId) return;
+    setStartingLikedChatId(person.user_id);
+    try {
+      const match = await startChatWithProfile(person);
+      setMatches((prev) =>
+        prev.some((m) => m.id === match.id) ? prev : [match, ...prev]
+      );
+      setLikedProfiles((prev) =>
+        prev.filter((p) => p.user_id !== person.user_id)
+      );
+      setActiveMatchId(match.id);
+      setSidebarTab("matches");
+      setShowThreadMenu(false);
+    } catch {
+      setToast("Could not open chat right now. Please try again.");
+    } finally {
+      setStartingLikedChatId(null);
+    }
+  }
 
   async function handleEnableNotifications() {
     if (typeof window === "undefined" || !("Notification" in window)) {
@@ -304,7 +449,9 @@ export function MatchesChat() {
             <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#E84A5F]" />
             Loading your matches...
           </div>
-        ) : matches.length === 0 ? (
+        ) : matches.length === 0 &&
+          likedProfiles.length === 0 &&
+          directory.length === 0 ? (
           <div className="animate-fade-up flex flex-1 flex-col items-center justify-center rounded-3xl border border-[#F1E4E6] bg-white p-10 text-center shadow-sm">
             <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF0F2] text-[#E84A5F]">
               <MessageCircleHeart className="h-7 w-7" />
@@ -333,70 +480,249 @@ export function MatchesChat() {
                 activeMatch ? "hidden md:flex" : "flex"
               }`}
             >
-              <div className="border-b border-[#F4EAEC] p-4">
+              <div className="space-y-3 border-b border-[#F4EAEC] p-4">
+                <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF5F6] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setSidebarTab("matches")}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                      sidebarTab === "matches"
+                        ? "bg-white text-[#1C1520] shadow-xs"
+                        : "text-[#6E6273] hover:text-[#1C1520]"
+                    }`}
+                  >
+                    <MessageCircleHeart className="h-3.5 w-3.5 text-[#E84A5F]" />
+                    <span>Matches</span>
+                    <span className="rounded-full bg-[#FFF0F2] px-1.5 py-0.5 text-[10px] font-bold text-[#E84A5F]">
+                      {matches.length}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSidebarTab("liked")}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                      sidebarTab === "liked"
+                        ? "bg-white text-[#1C1520] shadow-xs"
+                        : "text-[#6E6273] hover:text-[#1C1520]"
+                    }`}
+                  >
+                    <Heart className="h-3.5 w-3.5 text-[#E84A5F]" />
+                    <span>Liked</span>
+                    <span className="rounded-full bg-[#FFF0F2] px-1.5 py-0.5 text-[10px] font-bold text-[#E84A5F]">
+                      {likedProfiles.length}
+                    </span>
+                  </button>
+                </div>
+
                 <div className="relative">
                   <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#8A7D90]" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search matches..."
+                    placeholder="Search users, matches, or departments..."
                     className="w-full rounded-full border border-[#EAE0E2] bg-[#FCF9FA] py-2.5 pr-4 pl-10 text-xs text-[#1C1520] outline-none transition focus:border-[#E84A5F] focus:bg-white"
                   />
                 </div>
               </div>
 
               <div className="flex-1 divide-y divide-[#F7EFF1] overflow-y-auto">
-                {filteredMatches.map((match) => {
-                  const selected = match.id === activeMatchId;
-                  const person = match.other_profile;
-                  return (
-                    <button
-                      key={match.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveMatchId(match.id);
-                        setShowThreadMenu(false);
-                      }}
-                      className={`flex w-full items-center gap-3.5 p-4 text-left transition ${
-                        selected ? "bg-[#FFF5F6]" : "hover:bg-[#FCF9FA]"
-                      }`}
-                    >
-                      <div className="relative h-12 w-12 shrink-0">
-                        <div className="h-12 w-12 overflow-hidden rounded-full bg-[#1C1520]">
-                          {person.photos[0] && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={person.photos[0].url}
-                              alt={person.display_name}
-                              className="h-full w-full object-cover"
-                            />
-                          )}
-                        </div>
-                        <span
-                          aria-label={isProfileOnline(person) ? "Online" : "Offline"}
-                          title={isProfileOnline(person) ? "Online" : "Offline"}
-                          className={`absolute right-0 bottom-0 h-3 w-3 rounded-full border-2 border-white ${
-                            isProfileOnline(person)
-                              ? "bg-emerald-500"
-                              : "bg-[#9CA3AF]"
+                {sidebarTab === "matches" ? (
+                  filteredMatches.length === 0 && filteredDirectory.length === 0 ? (
+                    <div className="px-6 py-10 text-center text-xs text-[#6E6273]">
+                      {searchQuery.trim()
+                        ? "No matching users found."
+                        : (
+                          <>
+                            No matches yet. Check the <strong>Liked</strong> tab
+                            or swipe on Discovery!
+                          </>
+                        )}
+                    </div>
+                  ) : (
+                    filteredMatches.map((match) => {
+                      const selected = match.id === activeMatchId;
+                      const person = match.other_profile;
+                      return (
+                        <button
+                          key={match.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveMatchId(match.id);
+                            setShowThreadMenu(false);
+                          }}
+                          className={`flex w-full items-center gap-3.5 p-4 text-left transition ${
+                            selected ? "bg-[#FFF5F6]" : "hover:bg-[#FCF9FA]"
                           }`}
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate text-sm font-semibold text-[#1C1520]">
-                            {person.display_name}, {person.age}
-                          </span>
-                          <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                        >
+                          <div className="relative h-12 w-12 shrink-0">
+                            <div className="h-12 w-12 overflow-hidden rounded-full bg-[#1C1520]">
+                              {person.photos[0] && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={person.photos[0].url}
+                                  alt={person.display_name}
+                                  className="h-full w-full object-cover"
+                                />
+                              )}
+                            </div>
+                            <span
+                              aria-label={isProfileOnline(person) ? "Online" : "Offline"}
+                              title={isProfileOnline(person) ? "Online" : "Offline"}
+                              className={`absolute right-0 bottom-0 h-3 w-3 rounded-full border-2 border-white ${
+                                isProfileOnline(person)
+                                  ? "bg-emerald-500"
+                                  : "bg-[#9CA3AF]"
+                              }`}
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate text-sm font-semibold text-[#1C1520]">
+                                {person.display_name}, {person.age}
+                              </span>
+                              <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                            </div>
+                            <p className="mt-0.5 truncate text-xs text-[#6E6273]">
+                              {person.department} · {person.level}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })
+                  )
+                ) : filteredLiked.length === 0 && filteredDirectory.length === 0 ? (
+                  <div className="px-6 py-10 text-center text-xs text-[#6E6273]">
+                    {searchQuery.trim()
+                      ? "No matching users found."
+                      : "No liked profiles yet. Swipe right on Discovery to see them here!"}
+                  </div>
+                ) : (
+                  filteredLiked.map((person) => {
+                    const isStarting = startingLikedChatId === person.user_id;
+                    return (
+                      <div
+                        key={person.user_id}
+                        className="flex w-full items-center gap-3.5 p-4 transition hover:bg-[#FCF9FA]"
+                      >
+                        <div className="relative h-12 w-12 shrink-0">
+                          <div className="h-12 w-12 overflow-hidden rounded-full bg-[#1C1520]">
+                            {person.photos[0] && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={person.photos[0].url}
+                                alt={person.display_name}
+                                className="h-full w-full object-cover"
+                              />
+                            )}
+                          </div>
+                          <span
+                            aria-label={isProfileOnline(person) ? "Online" : "Offline"}
+                            title={isProfileOnline(person) ? "Online" : "Offline"}
+                            className={`absolute right-0 bottom-0 h-3 w-3 rounded-full border-2 border-white ${
+                              isProfileOnline(person)
+                                ? "bg-emerald-500"
+                                : "bg-[#9CA3AF]"
+                            }`}
+                          />
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-[#6E6273]">
-                          {person.department} · {person.level}
-                        </p>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-sm font-semibold text-[#1C1520]">
+                              {person.display_name}, {person.age}
+                            </span>
+                            <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                          </div>
+                          <p className="mt-0.5 truncate text-xs text-[#6E6273]">
+                            {person.department} · {person.level}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleStartChatFromLiked(person)}
+                          disabled={isStarting}
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#E84A5F] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#D1364C] active:scale-95 disabled:opacity-60"
+                        >
+                          {isStarting ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <MessageCircleHeart className="h-3.5 w-3.5" />
+                          )}
+                          Chat
+                        </button>
                       </div>
-                    </button>
-                  );
-                })}
+                    );
+                  })
+                )}
+
+                {filteredDirectory.length > 0 && (
+                  <>
+                    <div className="bg-[#FCF9FA] px-4 py-2 text-[10px] font-semibold tracking-wider text-[#8A7D90] uppercase">
+                      Campus Students
+                    </div>
+                    {filteredDirectory.map((person) => {
+                      const isStarting =
+                        startingLikedChatId === person.user_id;
+                      return (
+                        <div
+                          key={person.user_id}
+                          className="flex w-full items-center gap-3.5 p-4 transition hover:bg-[#FCF9FA]"
+                        >
+                          <div className="relative h-12 w-12 shrink-0">
+                            <div className="h-12 w-12 overflow-hidden rounded-full bg-[#1C1520]">
+                              {person.photos[0] && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={person.photos[0].url}
+                                  alt={person.display_name}
+                                  className="h-full w-full object-cover"
+                                />
+                              )}
+                            </div>
+                            <span
+                              aria-label={
+                                isProfileOnline(person) ? "Online" : "Offline"
+                              }
+                              title={
+                                isProfileOnline(person) ? "Online" : "Offline"
+                              }
+                              className={`absolute right-0 bottom-0 h-3 w-3 rounded-full border-2 border-white ${
+                                isProfileOnline(person)
+                                  ? "bg-emerald-500"
+                                  : "bg-[#9CA3AF]"
+                              }`}
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate text-sm font-semibold text-[#1C1520]">
+                                {person.display_name}, {person.age}
+                              </span>
+                              <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                            </div>
+                            <p className="mt-0.5 truncate text-xs text-[#6E6273]">
+                              {person.department} · {person.level}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleStartChatFromLiked(person)}
+                            disabled={isStarting}
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#E84A5F] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#D1364C] active:scale-95 disabled:opacity-60"
+                          >
+                            {isStarting ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <MessageCircleHeart className="h-3.5 w-3.5" />
+                            )}
+                            Chat
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </>
+                )}
               </div>
             </aside>
 
