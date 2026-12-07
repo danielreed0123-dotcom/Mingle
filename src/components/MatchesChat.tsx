@@ -858,26 +858,17 @@ export function MatchesChat() {
                   </div>
 
                   {/* Messages Stream */}
-                  <div
-                    style={{
-                      backgroundImage: "url('/chat-bg.jpg')",
-                      backgroundSize: "cover",
-                      backgroundPosition: "center",
-                    }}
-                    className="flex-1 space-y-3 overflow-y-auto bg-[#FCF9FA] p-4 sm:p-6"
-                  >
+                  <div className="flex-1 space-y-3 overflow-y-auto bg-[#FCF9FA] p-4 sm:p-6">
                     {messages.length === 0 ? (
-                      <div className="flex h-full flex-col items-center justify-center text-center text-xs text-[#6E6273]">
-                        <div className="rounded-3xl border border-white/80 bg-white/85 px-6 py-4 shadow-sm backdrop-blur-md">
-                          <p className="font-semibold text-[#1C1520]">
-                            You matched with{" "}
-                            {activeMatch.other_profile.display_name}!
-                          </p>
-                          <p className="mt-1">
-                            Say hi — ask about their department or favorite spot
-                            on campus.
-                          </p>
-                        </div>
+                      <div className="flex h-full flex-col items-center justify-center text-center text-xs text-[#7D7082]">
+                        <p className="font-medium text-[#1C1520]">
+                          You matched with{" "}
+                          {activeMatch.other_profile.display_name}!
+                        </p>
+                        <p className="mt-1">
+                          Say hi — ask about their department or favorite spot on
+                          campus.
+                        </p>
                       </div>
                     ) : (
                       messages.map((msg) => {
