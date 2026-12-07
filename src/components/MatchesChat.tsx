@@ -423,18 +423,28 @@ export function MatchesChat() {
       />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6">
-        <div className="animate-header-in mb-5 flex items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl leading-tight font-medium tracking-tight text-[#1C1520] sm:text-3xl">
-              Your{" "}
-              <span className="font-serif font-normal italic text-[#E84A5F]">
-                matches
-              </span>
-            </h1>
-            <p className="mt-1 text-xs text-[#6E6273]">
-              Real-time 1-to-1 chat with your verified OAUSTECH matches — always
-              free.
-            </p>
+        <div className="animate-header-in mb-5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/discover"
+              aria-label="Back to Discovery"
+              title="Back to Discovery"
+              className="btn-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#1C1520] transition hover:text-[#E84A5F] active:scale-95"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+            <div>
+              <h1 className="text-2xl leading-tight font-medium tracking-tight text-[#1C1520] sm:text-3xl">
+                Your{" "}
+                <span className="font-serif font-normal italic text-[#E84A5F]">
+                  matches
+                </span>
+              </h1>
+              <p className="mt-0.5 text-xs text-[#6E6273]">
+                Real-time 1-to-1 chat with your verified OAUSTECH matches —
+                always free.
+              </p>
+            </div>
           </div>
         </div>
 
@@ -848,17 +858,26 @@ export function MatchesChat() {
                   </div>
 
                   {/* Messages Stream */}
-                  <div className="flex-1 space-y-3 overflow-y-auto bg-[#FCF9FA] p-4 sm:p-6">
+                  <div
+                    style={{
+                      backgroundImage: "url('/chat-bg.jpg')",
+                      backgroundSize: "cover",
+                      backgroundPosition: "center",
+                    }}
+                    className="flex-1 space-y-3 overflow-y-auto bg-[#FCF9FA] p-4 sm:p-6"
+                  >
                     {messages.length === 0 ? (
-                      <div className="flex h-full flex-col items-center justify-center text-center text-xs text-[#7D7082]">
-                        <p className="font-medium text-[#1C1520]">
-                          You matched with{" "}
-                          {activeMatch.other_profile.display_name}!
-                        </p>
-                        <p className="mt-1">
-                          Say hi — ask about their department or favorite spot on
-                          campus.
-                        </p>
+                      <div className="flex h-full flex-col items-center justify-center text-center text-xs text-[#6E6273]">
+                        <div className="rounded-3xl border border-white/80 bg-white/85 px-6 py-4 shadow-sm backdrop-blur-md">
+                          <p className="font-semibold text-[#1C1520]">
+                            You matched with{" "}
+                            {activeMatch.other_profile.display_name}!
+                          </p>
+                          <p className="mt-1">
+                            Say hi — ask about their department or favorite spot
+                            on campus.
+                          </p>
+                        </div>
                       </div>
                     ) : (
                       messages.map((msg) => {
