@@ -157,11 +157,25 @@ export async function saveStudentProfile(
     }
   }
 
-  const cleanDisplayName = input.display_name.trim().slice(0, 60);
-  const cleanGender = input.gender.trim().slice(0, 40);
-  const cleanDepartment = input.department.trim().slice(0, 100);
-  const cleanLevel = input.level.trim().slice(0, 40);
+  const cleanDisplayName = input.display_name.trim().slice(0, 60) || "Student";
+  const cleanAge = Math.max(
+    18,
+    Math.min(100, Math.floor(Number(input.age) || 18))
+  );
+  const cleanGender = input.gender.trim().slice(0, 40) || "other";
+  const cleanLookingFor = (["woman", "man", "everyone"] as const).includes(
+    input.looking_for_gender
+  )
+    ? input.looking_for_gender
+    : "everyone";
+  const cleanDepartment = input.department.trim().slice(0, 100) || "OAUSTECH";
+  const cleanLevel = input.level.trim().slice(0, 40) || "100 Level";
   const cleanBio = input.bio.trim().slice(0, 1000);
+  const cleanIntent = (["dating", "friends", "just_vibes"] as const).includes(
+    input.intent
+  )
+    ? input.intent
+    : "dating";
   const cleanInterests = input.interests.slice(0, 20);
   const cleanPhotos = uploadedPhotos.slice(0, 10);
 
@@ -191,28 +205,24 @@ export async function saveStudentProfile(
   const firestoreProfile = {
     user_id: uid,
     display_name: cleanDisplayName,
-    age: input.age,
+    age: cleanAge,
     gender: cleanGender,
-    looking_for_gender: input.looking_for_gender,
+    looking_for_gender: cleanLookingFor,
     campus_id: input.campus_id,
     campus_name: input.campus_name,
     department: cleanDepartment,
     level: cleanLevel,
     bio: cleanBio,
-    intent: input.intent,
+    intent: cleanIntent,
     interests: cleanInterests,
     photos: cleanPhotos,
     privacy_settings: privacySettings,
   };
 
-  await setDoc(
-    doc(db, "profiles", uid),
-    {
-      ...firestoreProfile,
-      updated_at: serverTimestamp(),
-    },
-    { merge: true }
-  );
+  await setDoc(doc(db, "profiles", uid), {
+    ...firestoreProfile,
+    updated_at: serverTimestamp(),
+  });
 
   try {
     await updateDoc(doc(db, "profiles", uid), {
