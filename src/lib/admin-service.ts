@@ -1,3 +1,4 @@
+import { onAuthStateChanged } from "firebase/auth";
 import {
   collection,
   doc,
@@ -8,8 +9,8 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { DEMO_OAUSTECH_PROFILES } from "@/lib/demo-students";
-import { db, isFirebaseConfigured } from "@/lib/firebase";
-import type { AccountStatus, MingleUser } from "@/types/mingle";
+import { auth, db, isFirebaseConfigured } from "@/lib/firebase";
+import type { AccountStatus, MingleProfile, MingleUser } from "@/types/mingle";
 
 export interface AdminStats {
   totalSignups: number;
@@ -111,6 +112,21 @@ function buildDemoUsers(): AdminUserItem[] {
   }));
 }
 
+async function waitForAuthHydration(): Promise<void> {
+  if (!auth || auth.currentUser) return;
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(() => {
+      unsub();
+      resolve();
+    }, 900);
+    const unsub = onAuthStateChanged(auth!, () => {
+      clearTimeout(timer);
+      unsub();
+      resolve();
+    });
+  });
+}
+
 export async function fetchAdminDashboardData(): Promise<{
   stats: AdminStats;
   verifications: AdminVerificationItem[];
@@ -138,78 +154,134 @@ export async function fetchAdminDashboardData(): Promise<{
     };
   }
 
-  const [usersSnap, verifSnap, reportsSnap, matchesSnap] = await Promise.all([
-    getDocs(collection(db, "users")),
-    getDocs(
-      query(
-        collection(db, "verification_queue"),
-        orderBy("submitted_at", "desc")
-      )
-    ),
-    getDocs(query(collection(db, "reports"), orderBy("created_at", "desc"))),
-    getDocs(collection(db, "matches")),
-  ]);
+  await waitForAuthHydration();
 
-  const users: AdminUserItem[] = usersSnap.docs.map((d) => {
-    const data = d.data() as MingleUser & { display_name?: string };
-    return {
-      id: d.id,
-      display_name: data.display_name || data.email.split("@")[0] || "Student",
-      email: data.email || "",
-      department: data.department || "Unset",
-      level: data.level || "—",
-      gender: data.gender || "—",
-      verification_status: data.verification_status || "pending",
-      status: data.status || "onboarding",
-      created_at:
-        (data.created_at as { toDate?: () => Date })?.toDate?.()?.toISOString?.() ??
-        new Date().toISOString(),
-    };
-  });
+  const [usersRes, profilesRes, verifRes, reportsRes, matchesRes] =
+    await Promise.allSettled([
+      getDocs(collection(db, "users")),
+      getDocs(collection(db, "profiles")),
+      getDocs(
+        query(
+          collection(db, "verification_queue"),
+          orderBy("submitted_at", "desc")
+        )
+      ),
+      getDocs(query(collection(db, "reports"), orderBy("created_at", "desc"))),
+      getDocs(collection(db, "matches")),
+    ]);
 
-  const verifications: AdminVerificationItem[] = verifSnap.docs.map((d) => {
-    const data = d.data();
-    return {
-      user_id: d.id,
-      email: String(data.email || ""),
-      campus_name: String(data.campus_name || "OAUSTECH"),
-      student_id_url: String(data.student_id_url || ""),
-      dob: String(data.dob || ""),
-      status: (data.status as AdminVerificationItem["status"]) || "pending",
-      submitted_at:
-        data.submitted_at?.toDate?.()?.toISOString?.() ??
-        new Date().toISOString(),
-    };
-  });
+  const userMap = new Map<string, AdminUserItem>();
+
+  if (usersRes.status === "fulfilled") {
+    for (const d of usersRes.value.docs) {
+      const data = d.data() as MingleUser & { display_name?: string };
+      userMap.set(d.id, {
+        id: d.id,
+        display_name: data.display_name || data.email?.split("@")[0] || "Student",
+        email: data.email || "",
+        department: data.department || "Unset",
+        level: data.level || "—",
+        gender: data.gender || "—",
+        verification_status: data.verification_status || "pending",
+        status: data.status || "onboarding",
+        created_at:
+          (data.created_at as { toDate?: () => Date })
+            ?.toDate?.()
+            ?.toISOString?.() ?? new Date().toISOString(),
+      });
+    }
+  }
+
+  if (profilesRes.status === "fulfilled") {
+    for (const d of profilesRes.value.docs) {
+      const p = d.data() as MingleProfile;
+      const existing = userMap.get(d.id);
+      const updatedIso =
+        (p.updated_at as unknown as { toDate?: () => Date })
+          ?.toDate?.()
+          ?.toISOString?.() ??
+        (typeof p.updated_at === "string" ? p.updated_at : new Date().toISOString());
+
+      if (existing) {
+        existing.display_name = p.display_name || existing.display_name;
+        existing.department = p.department || existing.department;
+        existing.level = p.level || existing.level;
+        existing.gender = p.gender || existing.gender;
+        if (existing.status === "onboarding") {
+          existing.status = p.privacy_settings?.paused ? "paused" : "active";
+        }
+      } else {
+        userMap.set(d.id, {
+          id: d.id,
+          display_name: p.display_name || "Student",
+          email: "Verified Student",
+          department: p.department || "OAUSTECH",
+          level: p.level || "—",
+          gender: p.gender || "—",
+          verification_status: "verified",
+          status: p.privacy_settings?.paused ? "paused" : "active",
+          created_at: updatedIso,
+        });
+      }
+    }
+  }
+
+  const users = Array.from(userMap.values()).sort(
+    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
+
+  const verifications: AdminVerificationItem[] =
+    verifRes.status === "fulfilled"
+      ? verifRes.value.docs.map((d) => {
+          const data = d.data();
+          return {
+            user_id: d.id,
+            email: String(data.email || ""),
+            campus_name: String(data.campus_name || "OAUSTECH"),
+            student_id_url: String(data.student_id_url || ""),
+            dob: String(data.dob || ""),
+            status:
+              (data.status as AdminVerificationItem["status"]) || "pending",
+            submitted_at:
+              data.submitted_at?.toDate?.()?.toISOString?.() ??
+              new Date().toISOString(),
+          };
+        })
+      : [];
 
   const userNameMap = new Map(users.map((u) => [u.id, u.display_name]));
-  const reports: AdminReportItem[] = reportsSnap.docs.map((d) => {
-    const data = d.data();
-    const reportedId = String(data.reported_id || "");
-    return {
-      id: d.id,
-      reporter_id: String(data.reporter_id || ""),
-      reported_id: reportedId,
-      reported_name: userNameMap.get(reportedId) || reportedId,
-      reason: String(data.reason || "Reported"),
-      status: (data.status as AdminReportItem["status"]) || "open",
-      created_at:
-        data.created_at?.toDate?.()?.toISOString?.() ??
-        new Date().toISOString(),
-      reviewed_by: data.reviewed_by ? String(data.reviewed_by) : null,
-    };
-  });
+  const reports: AdminReportItem[] =
+    reportsRes.status === "fulfilled"
+      ? reportsRes.value.docs.map((d) => {
+          const data = d.data();
+          const reportedId = String(data.reported_id || "");
+          return {
+            id: d.id,
+            reporter_id: String(data.reporter_id || ""),
+            reported_id: reportedId,
+            reported_name: userNameMap.get(reportedId) || reportedId,
+            reason: String(data.reason || "Reported"),
+            status: (data.status as AdminReportItem["status"]) || "open",
+            created_at:
+              data.created_at?.toDate?.()?.toISOString?.() ??
+              new Date().toISOString(),
+            reviewed_by: data.reviewed_by ? String(data.reviewed_by) : null,
+          };
+        })
+      : [];
 
   const activeUsers = users.filter((u) => u.status === "active").length;
   const verifiedUsers = users.filter(
     (u) => u.verification_status === "verified"
   ).length;
+  const totalMatches =
+    matchesRes.status === "fulfilled" ? matchesRes.value.size : 0;
 
   return {
     stats: {
       totalSignups: users.length,
       verifiedUsers,
-      totalMatches: matchesSnap.size,
+      totalMatches,
       dailyActiveUsers: activeUsers,
       pendingVerifications: verifications.filter((v) => v.status === "pending")
         .length,

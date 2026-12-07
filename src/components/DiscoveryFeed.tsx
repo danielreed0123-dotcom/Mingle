@@ -120,7 +120,7 @@ export function DiscoveryFeed() {
       }
       setCurrentUserId(discovery.currentUserId);
       setAllCandidates(discovery.candidates);
-      setSwipedIds(discovery.swipedIds);
+      setSwipedIds(new Set());
       setBlockedIds(discovery.blockedIds);
       setMatchCount(getLocalMatches().length);
       setLikedCount(liked.length);
@@ -133,14 +133,13 @@ export function DiscoveryFeed() {
     };
   }, [launchCampus.id, isSignedIn]);
 
-  const deck = useMemo(() => {
+  const fullDeck = useMemo(() => {
     const base = filterDiscoveryProfiles(allCandidates, {
       currentUserId,
       campusId: launchCampus.id,
       lookingForGender: genderFilter,
       minAge,
       maxAge,
-      swipedUserIds: swipedIds,
       blockedUserIds: blockedIds,
     });
 
@@ -162,13 +161,18 @@ export function DiscoveryFeed() {
     genderFilter,
     minAge,
     maxAge,
-    swipedIds,
     blockedIds,
     searchQuery,
   ]);
 
+  const deck = useMemo(
+    () => fullDeck.filter((p) => !swipedIds.has(p.user_id)),
+    [fullDeck, swipedIds]
+  );
+
   const activeCard = deck[0] ?? null;
-  const nextCard = deck[1] ?? null;
+  const nextCard =
+    deck[1] ?? (fullDeck.length > 1 && fullDeck[0]?.user_id !== activeCard?.user_id ? fullDeck[0] : null);
 
   useEffect(() => {
     setPhotoIndex(0);
@@ -191,11 +195,16 @@ export function DiscoveryFeed() {
 
       // Wait for smooth exit fly-out before advancing deck
       setTimeout(async () => {
-        setSwipedIds((prev) => {
-          const next = new Set(prev);
-          next.add(target.user_id);
-          return next;
-        });
+        if (deck.length <= 1) {
+          // Loop back to the beginning once the user finishes the list
+          setSwipedIds(new Set());
+        } else {
+          setSwipedIds((prev) => {
+            const next = new Set(prev);
+            next.add(target.user_id);
+            return next;
+          });
+        }
         setExitDirection(null);
         setDragX(0);
         setDragY(0);
@@ -209,7 +218,7 @@ export function DiscoveryFeed() {
         }
       }, 280);
     },
-    [activeCard, exitDirection]
+    [activeCard, deck.length, exitDirection]
   );
 
   async function handleDirectChat() {
